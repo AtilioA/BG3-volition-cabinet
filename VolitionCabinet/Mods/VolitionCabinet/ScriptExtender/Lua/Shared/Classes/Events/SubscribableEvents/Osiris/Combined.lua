@@ -32,9 +32,7 @@ VCParams.Combined = VCEventParamsBase:New()
 function VCParams.Combined:HasStatId(...)
     for _, stat in ipairs({ ... }) do
         for i = 1, 5 do
-            if self["Item" .. i .. "Stats"] == stat then
-                return true
-            end
+            if self["Item" .. i .. "Stats"] == stat then return true end
         end
     end
     return false
@@ -45,13 +43,9 @@ end
 function VCParams.Combined:HasTemplate(...)
     for _, template in ipairs({ ... }) do
         for i = 1, 5 do
-            if self["Item" .. i .. "Template"] == template then
-                return true
-            end
+            if self["Item" .. i .. "Template"] == template then return true end
             local rootTemplate = Ext.Template.GetRootTemplate(template)
-            if rootTemplate ~= nil and rootTemplate.Name == template then
-                return true
-            end
+            if rootTemplate ~= nil and rootTemplate.Name == template then return true end
         end
     end
     return false
@@ -62,9 +56,7 @@ end
 function VCParams.Combined:HasGuid(...)
     for _, guid in ipairs({ ... }) do
         for i = 1, 5 do
-            if self["Item" .. i .. "Guid"] == guid then
-                return true
-            end
+            if self["Item" .. i .. "Guid"] == guid then return true end
         end
     end
     return false
@@ -75,9 +67,7 @@ end
 function VCParams.Combined:HasEntity(...)
     for _, entity in ipairs({ ... }) do
         for i = 1, 5 do
-            if self["Item" .. i] == entity then
-                return true
-            end
+            if self["Item" .. i] == entity then return true end
         end
     end
     return false
@@ -95,10 +85,11 @@ Events.Osiris.Combined = VCOsirisEventBase:CreateEvent("VCEventCombined", { Osir
 ---@param character Guid
 ---@param newItem Guid
 ---@return VCCombinedParams
+-- bg3-lint: allow BG3-TOO-MANY-PARAMS -- Fixed Combined Osiris arity.
 function Events.Osiris.Combined:CreateParams(item1, item2, item3, item4, item5, character, newItem)
     local params = VCParams.Combined:New()
 
-    for i, item in ipairs { item1, item2, item3, item4, item5 } do
+    for i, item in ipairs({ item1, item2, item3, item4, item5 }) do
         if item ~= "NULL_00000000-0000-0000-0000-000000000000" then
             local itemNum = "Item" .. i
             params[itemNum .. "Guid"] = VCHelpers.Format:Guid(item)
@@ -106,7 +97,7 @@ function Events.Osiris.Combined:CreateParams(item1, item2, item3, item4, item5, 
             if itemObj ~= nil then
                 params[itemNum] = itemObj
                 params[itemNum .. "Template"] = itemObj.ServerItem.Template.Id
-                params[itemNum .. "Stats"] = itemObj.Data ~= nil and itemObj.Data.StatsId or nil
+                if itemObj.Data ~= nil then params[itemNum .. "Stats"] = itemObj.Data.StatsId end
             end
         end
     end
@@ -120,7 +111,7 @@ function Events.Osiris.Combined:CreateParams(item1, item2, item3, item4, item5, 
         if itemObj ~= nil then
             params.NewItem = itemObj
             params.NewItemTemplate = itemObj.ServerItem.Template.Id
-            params.NewItemStats = itemObj.Data ~= nil and itemObj.Data.StatsId or nil
+            if itemObj.Data ~= nil then params.NewItemStats = itemObj.Data.StatsId end
         end
     end
 

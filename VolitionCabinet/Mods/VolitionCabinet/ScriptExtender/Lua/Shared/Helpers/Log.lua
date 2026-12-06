@@ -22,16 +22,18 @@ function VCHelpers.Log:LogGameStates()
     end
 end
 
+-- bg3-lint: allow BG3-MOVABLE -- Shared code registers the server-only listener.
 Ext.RegisterConsoleCommand("ROL", function(_, osiFunction)
-    if Osi[osiFunction] then
+    if Ext.IsServer() and Osi[osiFunction] then
+        -- bg3-lint: allow BG3-OSIRIS-BEFORE -- Handler only logs the call.
         Ext.Osiris.RegisterListener(osiFunction, Osi[osiFunction].Arities[1], "before", function(...)
-            VCDebug(osiFunction..": %s", Ext.DumpExport({...}))
+            VCDebug(osiFunction .. ": %s", Ext.DumpExport({ ... }))
         end)
     end
 end)
 
 Ext.RegisterConsoleCommand("REL", function(_, extenderEvent)
     Ext.Events[extenderEvent]:Subscribe(function(e)
-        VCDump({extenderEvent, {e}})
+        VCDump({ extenderEvent, { e } })
     end)
 end)

@@ -12,10 +12,10 @@ Events.Osiris.ItemMoved = VCOsirisEventBase:CreateEvent("VCEventItemMoved", { Os
 ---@param character Guid
 ---@return VCItemMovedParams
 function Events.Osiris.ItemMoved:CreateParams(item, character)
-    local params = VCParams.ItemMoved:New {
+    local params = VCParams.ItemMoved:New({
         Item = VCHelpers.Object:GetItem(item),
         ItemGuid = VCHelpers.Format:Guid(item),
-        Template = VCHelpers.Object:GetTemplate(item)
-    }
+        Template = VCHelpers.Object:GetTemplate(item),
+    })
     return params
 end

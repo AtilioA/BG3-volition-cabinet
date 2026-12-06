@@ -6,7 +6,6 @@
 ---@class HelperRarity: Helper
 VCHelpers.Rarity = _Class:Create("HelperRarity", Helper)
 
-
 VCHelpers.Rarity.RarityToEnumKey = {
     ["Common"] = 0,
     ["Unique"] = 1,
@@ -15,7 +14,7 @@ VCHelpers.Rarity.RarityToEnumKey = {
     ["Epic"] = 4,
     ["Legendary"] = 5,
     ["Divine"] = 6,
-    ["Sentinel"] = 7
+    ["Sentinel"] = 7,
 }
 
 --- Get the rarity of an item
@@ -25,9 +24,7 @@ function VCHelpers.Rarity:GetItemRarity(object)
     local item = VCHelpers.Object:GetItem(object)
 
     -- Fall back to common if the item is nil or has no rarity
-    if item == nil or item.Value == nil or item.Value.Rarity == nil or item.Value.Rarity < 1 then
-        return "Common"
-    end
+    if item == nil or item.Value == nil or item.Value.Rarity == nil or item.Value.Rarity < 1 then return "Common" end
 
     return Ext.Enums.ItemDataRarity[item.Value.Rarity]
 end
@@ -40,9 +37,7 @@ function VCHelpers.Rarity:IsItemRarityEqualOrLower(object, rarity)
     local itemRarityKey = self.RarityToEnumKey[itemRarity]
     local rarityKey = self.RarityToEnumKey[rarity]
 
-    if not itemRarityKey or not rarityKey then
-        error("Rarity comparison failed: invalid rarity data")
-    end
+    if not itemRarityKey or not rarityKey then error("Rarity comparison failed: invalid rarity data") end
 
     return itemRarityKey <= rarityKey
 end

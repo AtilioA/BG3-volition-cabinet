@@ -3,5 +3,5 @@ RequireFiles("Shared/Classes/Events/", {
     "EventParams",
     "Callback",
     "Event",
-    "SubscribableEvents/_Init"
+    "SubscribableEvents/_Init",
 })

@@ -1,7 +1,7 @@
 ---@class HelperAppearance: Helper
 ---@field CurrentAppearances table<Guid, Guid>
 VCHelpers.Appearance = _Class:Create("HelperAppearance", Helper, {
-    CurrentAppearances = {}
+    CurrentAppearances = {},
 })
 
 ---@param item any
@@ -12,14 +12,12 @@ function VCHelpers.Appearance:SetItemAppearance(item, appearance)
         local appearanceUUID = Ext.Template.GetTemplate(appearance) ~= nil and appearance
         if not appearanceUUID then
             local appearanceEntity = VCHelpers.Object:GetItem(appearance)
-            if appearanceEntity ~= nil then
-                appearanceUUID = appearanceEntity.GameObjectVisual.RootTemplateId
-            end
+            if appearanceEntity ~= nil then appearanceUUID = appearanceEntity.GameObjectVisual.RootTemplateId end
         end
         if appearanceUUID then
             self.CurrentAppearances[entity.Uuid.EntityUuid] = appearanceUUID
             entity:Replicate("GameObjectVisual")
-            Osi.RemoveTransforms(entity.Uuid.EntityUuid)
+            if Ext.IsServer() then Osi.RemoveTransforms(entity.Uuid.EntityUuid) end
             Events.Entity.GameObjectVisual:Subscribe(function(e)
                 if self.CurrentAppearances[entity.Uuid.EntityUuid] == appearanceUUID then
                     e.Visual.RootTemplateId = appearanceUUID
@@ -39,9 +37,7 @@ function VCHelpers.Appearance:SetCharacterAppearance(characer, appearance)
         local appearanceUUID = Ext.Template.GetTemplate(appearance) ~= nil and appearance
         if not appearanceUUID then
             local appearanceEntity = VCHelpers.Object:GetCharacter(appearance)
-            if appearanceEntity ~= nil then
-                appearanceUUID = appearanceEntity.GameObjectVisual.RootTemplateId
-            end
+            if appearanceEntity ~= nil then appearanceUUID = appearanceEntity.GameObjectVisual.RootTemplateId end
         end
         if appearanceUUID then
             self.CurrentAppearances[entity.Uuid.EntityUuid] = appearanceUUID
@@ -78,9 +74,7 @@ function VCHelpers.Appearance:GetObjectColorPreset(object)
             colorPreset = entity.ItemDye.Color
         else
             local objectRT = VCHelpers.Object:GetRootTemplate(entity)
-            if objectRT ~= nil then
-                colorPreset = objectRT.ColorPreset
-            end
+            if objectRT ~= nil then colorPreset = objectRT.ColorPreset end
         end
     end
 

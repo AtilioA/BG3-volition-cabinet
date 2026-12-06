@@ -46,9 +46,7 @@ function VCHelpers.ModVars:Register(key, module, initial, properties)
     properties = properties or {}
 
     for k, v in pairs(self.DefaultProperties) do
-        if properties[k] == nil then
-            properties[k] = v
-        end
+        if properties[k] == nil then properties[k] = v end
     end
 
     if Ext.Mod.IsModLoaded(mod) then

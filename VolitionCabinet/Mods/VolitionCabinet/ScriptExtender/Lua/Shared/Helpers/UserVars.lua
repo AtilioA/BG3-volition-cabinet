@@ -19,9 +19,7 @@ VCHelpers.UserVars.DefaultProperties = {
 function VCHelpers.UserVars:Get(entity, key)
     local entityObj = VCHelpers.Object:GetEntity(entity)
     if entityObj ~= nil then
-        if key ~= nil then
-            return entityObj.Vars[key]
-        end
+        if key ~= nil then return entityObj.Vars[key] end
     end
 end
 
@@ -34,9 +32,7 @@ function VCHelpers.UserVars:Set(entity, key, value)
         if key ~= nil then
             if type(value) == "userdata" then
                 local serialized = Ext.Types.Serialize(value)
-                if serialized ~= nil then
-                    entityObj.Vars[key] = serialized
-                end
+                if serialized ~= nil then entityObj.Vars[key] = serialized end
             else
                 entityObj.Vars[key] = value
             end
@@ -52,9 +48,7 @@ end
 ---@param key? any
 function VCHelpers.UserVars:Dirty(entity, key)
     local entityObj = VCHelpers.Object:GetEntity(entity)
-    if entityObj then
-        Ext.Vars.DirtyUserVariables(entityObj.Uuid.EntityUuid, key)
-    end
+    if entityObj then Ext.Vars.DirtyUserVariables(entityObj.Uuid.EntityUuid, key) end
 end
 
 ---@param key string
@@ -63,9 +57,7 @@ function VCHelpers.UserVars:Register(key, properties)
     properties = properties or {}
 
     for k, v in pairs(self.DefaultProperties) do
-        if properties[k] == nil then
-            properties[k] = v
-        end
+        if properties[k] == nil then properties[k] = v end
     end
 
     Ext.Vars.RegisterUserVariable(key, properties)

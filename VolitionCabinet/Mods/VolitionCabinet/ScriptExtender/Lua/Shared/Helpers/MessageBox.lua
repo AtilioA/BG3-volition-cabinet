@@ -9,7 +9,10 @@ VCHelpers.MessageBox = _Class:Create("HelperMessageBox", Helper)
 ---@param char1? GUIDSTRING
 ---@param char2? GUIDSTRING
 ---@param char3? GUIDSTRING
+-- bg3-lint: allow BG3-TOO-MANY-PARAMS -- Fixed ReadyCheckSpecific argument order.
+-- bg3-lint: allow BG3-MOVABLE -- Shared callers; no-ops on the client.
 function VCHelpers.MessageBox:DustyMessageBox(eventId, content, initiation, char1, char2, char3, force)
+    if not Ext.IsServer() then return end
     force = force or 1
     initiation = initiation or Osi.GetHostCharacter()
     char1 = char1 or ""

@@ -6,7 +6,7 @@ VCHelpers.Format.NullUuid = "00000000-0000-0000-0000-000000000000"
 ---@param data any
 ---@return any
 function VCHelpers.Format:Destringify(data)
-    if type(data) == 'table' then
+    if type(data) == "table" then
         local newtable = {}
         for key, value in pairs(data) do
             value = self:Destringify(value)
@@ -36,24 +36,18 @@ end
 ---@param guid string|nil
 ---@return Guid|nil guid
 function VCHelpers.Format:Guid(guid)
-    if guid == nil then
-        return nil
-    end
+    if guid == nil then return nil end
 
     local normalized = string.sub(tostring(guid), -36)
-    if normalized == "" or normalized == self.NullUuid then
-        return nil
-    end
+    if normalized == "" or normalized == self.NullUuid then return nil end
     return normalized
 end
 
 ---@param object EntityHandle
 function VCHelpers.Format:LocalTemplate(object)
-    if object == nil or object.TemplateName == nil or object.Guid == nil then
-        return nil
-    end
+    if object == nil or object.TemplateName == nil or object.Guid == nil then return nil end
 
-    return object.TemplateName .. '_' .. object.Guid
+    return object.TemplateName .. "_" .. object.Guid
 end
 
 --- Get the template name from a local template UUID
@@ -80,7 +74,7 @@ function VCHelpers.Format:DeepCopy(orig, copies)
     copies = copies or {}
     local orig_type = type(orig)
     local copy
-    if orig_type == 'table' then
+    if orig_type == "table" then
         if copies[orig] then
             copy = copies[orig]
         else
@@ -117,28 +111,35 @@ end
 ---@param rgb vec3
 ---@return string
 function VCHelpers.Format:EffectRGBToHex(rgb)
-    return string.format('%.2x%.2x%.2x', Ext.Math.Round(rgb[1] * 255), Ext.Math.Round(rgb[2] * 255),
-        Ext.Math.Round(rgb[3] * 255))
+    return string.format(
+        "%.2x%.2x%.2x",
+        Ext.Math.Round(rgb[1] * 255),
+        Ext.Math.Round(rgb[2] * 255),
+        Ext.Math.Round(rgb[3] * 255)
+    )
 end
 
 ---@return Guid
 function VCHelpers.Format:CreateUUID()
     local uuid = string.gsub("xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx", "[xy]", function(c)
-        return string.format("%x", c == "x" and Ext.Math.Random(0, 0xf) or Ext.Math.Random(8, 0xb))
+        local digit = Ext.Math.Random(8, 0xb)
+        if c == "x" then digit = Ext.Math.Random(0, 0xf) end
+        return string.format("%x", digit)
     end)
     return uuid
 end
 
 function VCHelpers.Format:CreateHandle()
-    return "h" .. string.gsub("xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx", "[xy-]", function(c)
-        if c == "x" then
-            return string.format("%x", Ext.Math.Random(0, 0xf))
-        elseif c == "y" then
-            return string.format("%x", Ext.Math.Random(8, 0xb))
-        elseif c == "-" then
-            return "g"
-        end
-    end)
+    return "h"
+        .. string.gsub("xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx", "[xy-]", function(c)
+            if c == "x" then
+                return string.format("%x", Ext.Math.Random(0, 0xf))
+            elseif c == "y" then
+                return string.format("%x", Ext.Math.Random(8, 0xb))
+            elseif c == "-" then
+                return "g"
+            end
+        end)
 end
 
 function VCHelpers.Format:MonotonicTimeToString()
@@ -153,13 +154,9 @@ end
 ---@param value unknown
 ---@return boolean
 function VCHelpers.Format:IsGuidString(value)
-    if type(value) ~= "string" then
-        return false
-    end
+    if type(value) ~= "string" then return false end
 
-    if string.len(value) ~= 36 then
-        return false
-    end
+    if string.len(value) ~= 36 then return false end
 
     return string.match(value, "^[0-9a-fA-F%-]+$") ~= nil
 end

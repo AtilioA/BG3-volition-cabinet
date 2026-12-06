@@ -20,9 +20,7 @@ end
 ---@param property string
 ---@return any
 function VCHelpers.Types:SafeGet(obj, property)
-    if self:HasProperty(obj, property) then
-        return obj[property]
-    end
+    if self:HasProperty(obj, property) then return obj[property] end
     return nil
 end
 

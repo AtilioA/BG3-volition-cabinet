@@ -13,9 +13,7 @@ function VCHelpers.Passive:GetPassive(object, passive)
         local passivesContainer = entity.PassiveContainer
         if passivesContainer ~= nil then
             for _, passiveEntity in pairs(passivesContainer.Passives) do
-                if passiveEntity.Passive.PassiveId == passive then
-                    return passiveEntity
-                end
+                if passiveEntity.Passive.PassiveId == passive then return passiveEntity end
             end
         end
     end

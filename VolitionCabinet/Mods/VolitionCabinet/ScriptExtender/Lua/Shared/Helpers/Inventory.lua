@@ -14,30 +14,24 @@ local EQUIPMENT_SLOT_ALIASES = {
 function VCHelpers.Inventory:GetInventory(object, primaryOnly, shallow)
     local items = {}
     local entity = VCHelpers.Object:GetEntity(object)
-    if entity == nil then
-        return items
-    end
+    if entity == nil then return items end
 
     local inventory = entity.InventoryOwner
-    if inventory == nil then
-        return items
-    end
+    if inventory == nil then return items end
 
     local function processItem(item)
-        if item == nil then
-            return nil
-        end
+        if item == nil then return nil end
 
-        if item.Uuid == nil then
-            return nil
-        end
+        if item.Uuid == nil then return nil end
 
+        local guid = ""
+        if item.Uuid then guid = item.Uuid.EntityUuid end
         local info = {
             Entity = item,
-            Guid = item.Uuid and item.Uuid.EntityUuid or "",
+            Guid = guid,
             Name = VCHelpers.Loca:GetDisplayName(item),
             TemplateId = "",
-            TemplateName = ""
+            TemplateName = "",
         }
 
         local esvObject = VCHelpers.Object:GetObject(item)
@@ -55,7 +49,8 @@ function VCHelpers.Inventory:GetInventory(object, primaryOnly, shallow)
         end
     end
 
-    local inventoryCount = primaryOnly and 1 or #inventory.Inventories
+    local inventoryCount = #inventory.Inventories
+    if primaryOnly then inventoryCount = 1 end
     for i = 1, inventoryCount do
         if inventory.Inventories[i] and inventory.Inventories[i].InventoryContainer then
             for _, itemObj in pairs(inventory.Inventories[i].InventoryContainer.Items) do
@@ -64,7 +59,9 @@ function VCHelpers.Inventory:GetInventory(object, primaryOnly, shallow)
         end
     end
 
-    table.sort(items, function(a, b) return a.Name < b.Name end)
+    table.sort(items, function(a, b)
+        return a.Name < b.Name
+    end)
     return items
 end
 
@@ -89,9 +86,7 @@ end
 ---@return EntityHandle|nil
 function VCHelpers.Inventory:GetOwner(object)
     local entity = VCHelpers.Object:GetEntity(object)
-    if entity ~= nil and entity.OwneeCurrent ~= nil then
-        return entity.OwneeCurrent.Ownee
-    end
+    if entity ~= nil and entity.OwneeCurrent ~= nil then return entity.OwneeCurrent.Ownee end
 end
 
 ---@param item EntityHandle|Guid
@@ -101,14 +96,14 @@ function VCHelpers.Inventory:ItemIsInInventory(item, holder)
     local itemEntity = VCHelpers.Object:GetEntity(item)
     local holderEntity = VCHelpers.Object:GetEntity(holder)
     if itemEntity ~= nil and holderEntity ~= nil then
-        local parentInventory = itemEntity.InventoryMember and
-            itemEntity.InventoryMember.Inventory.InventoryIsOwned.Owner
+        local parentInventory = itemEntity.InventoryMember
+            and itemEntity.InventoryMember.Inventory.InventoryIsOwned.Owner
         while parentInventory do
             if parentInventory == holderEntity then
                 return true
             else
-                parentInventory = parentInventory.InventoryMember and
-                    parentInventory.InventoryMember.Inventory.InventoryIsOwned.Owner
+                parentInventory = parentInventory.InventoryMember
+                    and parentInventory.InventoryMember.Inventory.InventoryIsOwned.Owner
             end
         end
     end
@@ -119,33 +114,35 @@ end
 ---@param holder EntityHandle|Guid
 ---@param recursive? boolean
 ---@return EntityHandle|nil
+---@param helper HelperInventory
+---@param template Guid
+---@param templateID string
+---@param itemObj any
+---@param recursive boolean
+---@return EntityHandle|nil
+local function findItemWithTemplate(helper, template, templateID, itemObj, recursive)
+    local esvItem = VCHelpers.Object:GetItemObject(itemObj.Item)
+    if esvItem == nil then return nil end
+    local itemTemplate = esvItem.Template
+    if itemTemplate.Name == templateID or itemTemplate.TemplateName == templateID or itemTemplate.Id == templateID then
+        return itemObj.Item
+    end
+    if recursive then return helper:GetItemTemplateInInventory(template, itemObj.Item.Uuid.EntityUuid, recursive) end
+    return nil
+end
+
 function VCHelpers.Inventory:GetItemTemplateInInventory(template, holder, recursive)
     recursive = recursive ~= false
 
     local templateID = VCHelpers.Format:GetTemplateName(template)
     local holderEntity = VCHelpers.Object:GetEntity(holder)
-    if holderEntity ~= nil then
-        local inventory = holderEntity.InventoryOwner
-        if inventory ~= nil then
-            for _, container in pairs(inventory.Inventories) do
-                for _, itemObj in pairs(container.InventoryContainer.Items) do
-                    local esvItem = VCHelpers.Object:GetItemObject(itemObj.Item)
-                    if esvItem ~= nil then
-                        local itemTemplate = esvItem.Template
-                        if itemTemplate.Name == templateID
-                            or itemTemplate.TemplateName == templateID
-                            or itemTemplate.Id == templateID then
-                            return itemObj.Item
-                        elseif recursive then
-                            local containedItem = self:GetItemTemplateInInventory(template, itemObj.Item.Uuid.EntityUuid,
-                                recursive)
-                            if containedItem ~= nil then
-                                return containedItem
-                            end
-                        end
-                    end
-                end
-            end
+    if holderEntity == nil then return nil end
+    local inventory = holderEntity.InventoryOwner
+    if inventory == nil then return nil end
+    for _, container in pairs(inventory.Inventories) do
+        for _, itemObj in pairs(container.InventoryContainer.Items) do
+            local containedItem = findItemWithTemplate(self, template, templateID, itemObj, recursive)
+            if containedItem ~= nil then return containedItem end
         end
     end
     return nil
@@ -159,9 +156,7 @@ end
 function VCHelpers.Inventory:GetAllItemsWithTemplateInInventory(template, holder, primaryOnly, shallow)
     local items = {}
     for _, item in pairs(self:GetInventory(holder, primaryOnly, shallow)) do
-        if item.TemplateId == template then
-            table.insert(items, item)
-        end
+        if item.TemplateId == template then table.insert(items, item) end
     end
     return items
 end
@@ -169,26 +164,34 @@ end
 ---@param template string
 ---@param holder EntityHandle|Guid
 ---@return boolean
+---@param helper HelperInventory
+---@param template string
+---@param templateGuid string|nil
+---@param itemObj any
+---@return boolean
+local function itemMatchesTemplate(helper, template, templateGuid, itemObj)
+    local object = VCHelpers.Object:GetItemObject(itemObj.Item)
+    if object == nil then return false end
+    local itemTemplate = object.Template
+    if
+        itemTemplate.Name == template
+        or itemTemplate.TemplateName == templateGuid
+        or itemTemplate.Id == templateGuid
+    then
+        return true
+    end
+    return helper:ItemTemplateIsInInventory(template, itemObj.Item.Uuid.EntityUuid)
+end
+
 function VCHelpers.Inventory:ItemTemplateIsInInventory(template, holder)
     local templateGuid = VCHelpers.Format:Guid(template)
     local holderEntity = VCHelpers.Object:GetEntity(holder)
-    if holderEntity ~= nil then
-        local inventory = holderEntity.InventoryOwner
-        if inventory ~= nil then
-            for _, container in pairs(inventory.Inventories) do
-                for _, itemObj in pairs(container.InventoryContainer.Items) do
-                    local object = VCHelpers.Object:GetItemObject(itemObj.Item)
-                    if object ~= nil then
-                        local itemTemplate = object.Template
-                        if itemTemplate.Name == template
-                            or itemTemplate.TemplateName == templateGuid
-                            or itemTemplate.Id == templateGuid
-                            or self:ItemTemplateIsInInventory(template, itemObj.Item.Uuid.EntityUuid) then
-                            return true
-                        end
-                    end
-                end
-            end
+    if holderEntity == nil then return false end
+    local inventory = holderEntity.InventoryOwner
+    if inventory == nil then return false end
+    for _, container in pairs(inventory.Inventories) do
+        for _, itemObj in pairs(container.InventoryContainer.Items) do
+            if itemMatchesTemplate(self, template, templateGuid, itemObj) then return true end
         end
     end
     return false
@@ -199,11 +202,12 @@ end
 ---@param quantity integer The quantity of copies of the item to add
 ---@param inventoryUUID string The UUID of the inventory
 ---@return boolean - True if the item was added to the inventory, false otherwise
+-- bg3-lint: allow BG3-MOVABLE -- Shared callers; returns false on the client.
 function VCHelpers.Inventory:RefillInventoryWithItem(templateUUID, quantity, inventoryUUID)
+    if not Ext.IsServer() then return false end
     -- Get all items of the same template in the inventory
-    local inventoryItems = VCHelpers.Inventory:GetAllItemsWithTemplateInInventory(
-        templateUUID,
-        inventoryUUID, true, true)
+    local inventoryItems =
+        VCHelpers.Inventory:GetAllItemsWithTemplateInInventory(templateUUID, inventoryUUID, true, true)
 
     -- Get the total number of items in the inventory, including different stacks
     local totalItemCount = 0
@@ -218,12 +222,7 @@ function VCHelpers.Inventory:RefillInventoryWithItem(templateUUID, quantity, inv
     -- Add the difference to the inventory, if any
     if itemsToAdd > 0 then
         local itemName = VCHelpers.Loca:GetTranslatedStringFromTemplateUUID(templateUUID) or templateUUID
-        VCDebug(2,
-            "Adding " ..
-            itemsToAdd ..
-            " copies of item '" ..
-            itemName ..
-            "' to inventory " .. inventoryUUID)
+        VCDebug(2, "Adding " .. itemsToAdd .. " copies of item '" .. itemName .. "' to inventory " .. inventoryUUID)
         Osi.TemplateAddTo(templateUUID, inventoryUUID, itemsToAdd, 0)
         return true
     end
@@ -239,11 +238,11 @@ function VCHelpers.Inventory:IsMainStackEntity(item)
 end
 
 ---@param item any
+-- bg3-lint: allow BG3-MOVABLE -- Shared callers; no-ops on the client.
 function VCHelpers.Inventory:DestroyEntireStack(item)
+    if not Ext.IsServer() then return end
     local entity = VCHelpers.Object:GetItem(item)
-    if entity == nil or entity.InventoryStackMember == nil then
-        return
-    end
+    if entity == nil or entity.InventoryStackMember == nil then return end
 
     local mainEntity = entity.InventoryStackMember.Stack
     for _, stackEntity in pairs(mainEntity.InventoryStack.Arr_u64) do
@@ -251,13 +250,47 @@ function VCHelpers.Inventory:DestroyEntireStack(item)
     end
 end
 
+---@param mainEntity EntityHandle
+---@param n integer
+---@return boolean
+-- bg3-lint: allow BG3-MOVABLE -- Only called by the server-guarded DestroyItemOrStack.
+local function deleteFromStack(mainEntity, n)
+    if not Ext.IsServer() then return false end
+    local elements = mainEntity.InventoryStack.Elements
+    local stackSize = #elements
+    if stackSize == 0 then return false end
+    if n >= stackSize then
+        Osi.RequestDelete(mainEntity.Uuid.EntityUuid)
+        return true
+    end
+
+    local deleted = 0
+    local rootUuid = mainEntity.Uuid.EntityUuid
+    -- Prefer deleting non-root elements first
+    for _, stackEntity in pairs(elements) do
+        if deleted >= n then break end
+        local stackUuid = stackEntity.Uuid.EntityUuid
+        if stackUuid ~= rootUuid then
+            Osi.RequestDelete(stackUuid)
+            deleted = deleted + 1
+        end
+    end
+
+    -- If we still need to delete more, only delete root if it's the last remaining one
+    if deleted < n and stackSize - deleted <= 1 then
+        Osi.RequestDelete(rootUuid)
+        deleted = deleted + 1
+    end
+    return deleted > 0
+end
+
 ---@param item any
 ---@param n? integer
+-- bg3-lint: allow BG3-MOVABLE -- Shared callers; returns false on the client.
 function VCHelpers.Inventory:DestroyItemOrStack(item, n)
+    if not Ext.IsServer() then return false end
     local entity = VCHelpers.Object:GetItem(item)
-    if not entity then
-        return false
-    end
+    if not entity then return false end
 
     n = n or 1
 
@@ -279,45 +312,7 @@ function VCHelpers.Inventory:DestroyItemOrStack(item, n)
         return true
     end
 
-    local elements = mainEntity.InventoryStack.Elements
-    local stackSize = #elements
-
-    if stackSize == 0 then
-        return false
-    end
-
-    -- Delete whole stack
-    if n >= stackSize then
-        Osi.RequestDelete(mainEntity.Uuid.EntityUuid)
-        return true
-    end
-
-    local deleted = 0
-    local rootUuid = mainEntity.Uuid.EntityUuid
-
-    -- Prefer deleting non-root elements first
-    for _, stackEntity in pairs(elements) do
-        if deleted >= n then
-            break
-        end
-
-        local stackUuid = stackEntity.Uuid.EntityUuid
-        if stackUuid ~= rootUuid then
-            Osi.RequestDelete(stackUuid)
-            deleted = deleted + 1
-        end
-    end
-
-    -- If we still need to delete more, only delete root if it's the last remaining one
-    if deleted < n then
-        local remainingAfterNonRootDeletes = stackSize - deleted
-        if remainingAfterNonRootDeletes <= 1 then
-            Osi.RequestDelete(rootUuid)
-            deleted = deleted + 1
-        end
-    end
-
-    return deleted > 0
+    return deleteFromStack(mainEntity, n)
 end
 
 ---@param object any
@@ -340,13 +335,10 @@ function VCHelpers.Inventory:GetEquippedItem(object, slot)
                     slot = "RangedOffHand"
                 end
                 local slotInfo = Ext.Enums.StatsItemSlot[slot]
-                if slotInfo == nil then
-                    local alias = EQUIPMENT_SLOT_ALIASES[slot]
-                    slotInfo = alias and Ext.Enums.StatsItemSlot[alias] or nil
+                if slotInfo == nil and EQUIPMENT_SLOT_ALIASES[slot] then
+                    slotInfo = Ext.Enums.StatsItemSlot[EQUIPMENT_SLOT_ALIASES[slot]]
                 end
-                if slotInfo == nil then
-                    return nil
-                end
+                if slotInfo == nil then return nil end
                 equipmentSlot = slotInfo.Value
             else
                 equipmentSlot = slot
@@ -365,7 +357,9 @@ end
 ---@param level? integer
 ---@param finder? any
 ---@param generateInBag? boolean
+-- bg3-lint: allow BG3-MOVABLE -- Shared callers; no-ops on the client.
 function VCHelpers.Inventory:GenerateTreasureTable(treasureTable, target, level, finder, generateInBag)
+    if not Ext.IsServer() then return end
     target = VCHelpers.Object:GetEntity(target or Osi.GetHostCharacter())
     local targetGuid = target.Uuid.EntityUuid
     if level == nil then
@@ -402,16 +396,20 @@ end
 --- Check if item is (probably) quest related. Adapted from Fararagi (this was from the Auto Sell Loot mod though, not Mark Book as Read)
 ---@param item GUIDSTRING|ItemEntity
 ---@return boolean
+-- bg3-lint: allow BG3-MOVABLE -- Shared callers; returns false on the client.
 function VCHelpers.Inventory:IsProbablyQuestItem(item)
+    if not Ext.IsServer() then return false end
     if type(item) == "string" then
         ---@cast item string
-        return Osi.IsStoryItem(item) == 1 or VCHelpers.String:StringContains(Osi.GetStatString(item), "quest") or
-            VCHelpers.String:StringContains(item, "quest")
+        return Osi.IsStoryItem(item) == 1
+            or VCHelpers.String:StringContains(Osi.GetStatString(item), "quest")
+            or VCHelpers.String:StringContains(item, "quest")
     elseif type(item) == "userdata" then
         ---@cast item ItemEntity
         local uuid = item.Uuid.EntityUuid or VCHelpers.Format.NullUuid
-        return Osi.IsStoryItem(uuid) == 1 or VCHelpers.String:StringContains(item.Data.StatsId, "quest") or
-            VCHelpers.String:StringContains(item.ServerItem.Template.Name, "quest")
+        return Osi.IsStoryItem(uuid) == 1
+            or VCHelpers.String:StringContains(item.Data.StatsId, "quest")
+            or VCHelpers.String:StringContains(item.ServerItem.Template.Name, "quest")
     else
         return false
     end

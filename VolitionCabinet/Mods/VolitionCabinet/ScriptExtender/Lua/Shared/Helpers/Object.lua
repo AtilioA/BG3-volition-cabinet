@@ -14,10 +14,12 @@ function VCHelpers.Object:IsCharacter(object)
         local userdataType = Ext.Types.GetObjectType(object)
         if mt == "EntityProxy" and object.IsCharacter ~= nil then
             return true
-        elseif userdataType == "esv::CharacterComponent"
+        elseif
+            userdataType == "esv::CharacterComponent"
             or userdataType == "ecl::CharacterComponent"
             or userdataType == "esv::Character"
-            or userdataType == "ecl::Character" then
+            or userdataType == "ecl::Character"
+        then
             return true
         end
     elseif objectType == "string" or objectType == "number" then
@@ -36,10 +38,12 @@ function VCHelpers.Object:IsItem(object)
         local userdataType = Ext.Types.GetObjectType(object)
         if mt == "EntityProxy" and object.IsItem ~= nil then
             return true
-        elseif userdataType == "esv::ItemComponent"
+        elseif
+            userdataType == "esv::ItemComponent"
             or userdataType == "ecl::ItemComponent"
             or userdataType == "esv::Item"
-            or userdataType == "ecl::Item" then
+            or userdataType == "ecl::Item"
+        then
             return true
         end
     elseif objectType == "string" or objectType == "number" then
@@ -65,9 +69,7 @@ function VCHelpers.Object:GetCharacter(object)
         end
     elseif objectType == "string" or objectType == "number" then
         local entity = Ext.Entity.Get(object)
-        if entity ~= nil and self:IsCharacter(entity) then
-            return entity
-        end
+        if entity ~= nil and self:IsCharacter(entity) then return entity end
     end
 end
 
@@ -75,9 +77,7 @@ end
 ---@return EsvCharacter|nil
 function VCHelpers.Object:GetCharacterObject(object)
     local entity = self:GetCharacter(object)
-    if entity ~= nil and self.IsServer then
-        return entity.ServerCharacter
-    end
+    if entity ~= nil and self.IsServer then return entity.ServerCharacter end
 end
 
 ---@param object any
@@ -98,9 +98,7 @@ function VCHelpers.Object:GetItem(object)
         end
     elseif objectType == "string" or objectType == "number" then
         local entity = Ext.Entity.Get(object)
-        if entity ~= nil and self:IsItem(object) then
-            return entity
-        end
+        if entity ~= nil and self:IsItem(object) then return entity end
     end
 end
 
@@ -108,9 +106,7 @@ end
 ---@return EsvItem|nil
 function VCHelpers.Object:GetItemObject(object)
     local entity = self:GetItem(object)
-    if entity ~= nil and self.IsServer then
-        return entity.ServerItem
-    end
+    if entity ~= nil and self.IsServer then return entity.ServerItem end
 end
 
 ---@param object any
@@ -129,18 +125,14 @@ end
 ---@return Guid|nil
 function VCHelpers.Object:GetGuid(object)
     local entity = self:GetEntity(object)
-    if entity ~= nil then
-        return Ext.Entity.HandleToUuid(entity)
-    end
+    if entity ~= nil then return Ext.Entity.HandleToUuid(entity) end
 end
 
 ---@param object any
 ---@return Guid|nil
 function VCHelpers.Object:GetTemplate(object)
     local object = self:GetObject(object)
-    if object ~= nil and object.Template ~= nil then
-        return object.Template.Id
-    end
+    if object ~= nil and object.Template ~= nil then return object.Template.Id end
 end
 
 ---@class LotsOfTags
@@ -155,6 +147,17 @@ end
 ---@field ServerTemplateTag table<string, Guid>
 ---@field Tag table<string, Guid>
 
+---@param component any
+---@return table<string, Guid>
+local function getComponentTags(component)
+    local compTags = {}
+    for _, tag in pairs(component.Tags) do
+        local tagData = Ext.StaticData.Get(tag, "Tag")
+        if tagData ~= nil then compTags[tagData.Name] = tag end
+    end
+    return compTags
+end
+
 ---@param object any
 ---@return LotsOfTags
 function VCHelpers.Object:GetTags(object)
@@ -162,16 +165,7 @@ function VCHelpers.Object:GetTags(object)
     local esvObject = self:GetEntity(object)
     if esvObject ~= nil then
         for compName, v in pairs(esvObject:GetAllComponents()) do
-            if compName:find("Tag") and v.Tags ~= nil then
-                local compTags = {}
-                for _, tag in pairs(v.Tags) do
-                    local tagData = Ext.StaticData.Get(tag, "Tag")
-                    if tagData ~= nil then
-                        compTags[tagData.Name] = tag
-                    end
-                end
-                tags[compName] = compTags
-            end
+            if compName:find("Tag") and v.Tags ~= nil then tags[compName] = getComponentTags(v) end
         end
     end
 
@@ -200,6 +194,36 @@ function VCHelpers.Object:HasTag(object, tag)
     return false
 end
 
+---@param entity EntityHandle?
+---@return vec3?
+local function getEntityPosition(entity)
+    if entity and entity.Transform and entity.Transform.Transform then return entity.Transform.Transform.Translate end
+    return nil
+end
+
+---@param sourceEntity EntityHandle?
+---@param source EntityHandle|Guid|vec3
+---@return vec3?
+local function resolveSourcePosition(sourceEntity, source)
+    local pos = getEntityPosition(sourceEntity)
+    if pos ~= nil then return pos end
+    return source
+end
+
+---@param entity EntityHandle?
+---@return Guid|nil
+local function getEntityGuid(entity)
+    if entity.Uuid then return entity.Uuid.EntityUuid end
+    return nil
+end
+
+---@param entity EntityHandle?
+---@return Guid|nil
+local function getServerItemTemplateId(entity)
+    if entity.ServerItem and entity.ServerItem.Template then return entity.ServerItem.Template.Id end
+    return nil
+end
+
 --Returns a distance-sorted array of characters nearby a position or object
 ---@param source EntityHandle|Guid|vec3
 ---@param radius? number
@@ -207,7 +231,7 @@ end
 ---@return {Entity:EntityHandle, Guid:Guid, Distance:number, Name:string}[]
 function VCHelpers.Object:GetNearbyCharacters(source, radius, ignoreHeight)
     local sourceEntity = self:GetEntity(source)
-    local pos = sourceEntity ~= nil and sourceEntity.Transform.Transform.Translate or source
+    local pos = resolveSourcePosition(sourceEntity, source)
     radius = radius or self.DefaultNearbyRadius
     if not pos then return {} end
 
@@ -221,12 +245,14 @@ function VCHelpers.Object:GetNearbyCharacters(source, radius, ignoreHeight)
                 Entity = entity,
                 Guid = entity.Uuid.EntityUuid,
                 Distance = distance,
-                Name = VCHelpers.Loca:GetDisplayName(entity)
+                Name = VCHelpers.Loca:GetDisplayName(entity),
             })
         end
     end
 
-    table.sort(results, function(a, b) return a.Distance < b.Distance end)
+    table.sort(results, function(a, b)
+        return a.Distance < b.Distance
+    end)
     return results
 end
 
@@ -234,24 +260,31 @@ end
 ---@param npcs EntityHandle[] A table of NPC handles.
 ---@return table NPCsInfo A table with details of involved NPCs: Entity, Guid, Distance, and Name, sorted by Distance.
 function VCHelpers.Object:GetNPCsByDistance(npcs)
-    local hostCharacter = Osi.GetHostCharacter()
     local NPCsInfo = {}
+    local hostEntity = self:GetHostEntity()
+    if hostEntity == nil then return NPCsInfo end
+    local hostPos = getEntityPosition(hostEntity)
+    if hostPos == nil then return NPCsInfo end
 
     for _, npcHandle in ipairs(npcs) do
         local npcEntity = Ext.Entity.Get(npcHandle)
-        if npcEntity ~= nil then
-            local distance = Osi.GetDistanceTo(npcHandle, hostCharacter)
+        local npcPos = nil
+        if npcEntity ~= nil then npcPos = getEntityPosition(npcEntity) end
+        if npcEntity ~= nil and npcPos ~= nil then
+            local distance = VCHelpers.Grid:GetDistance(hostPos, npcPos, false)
             table.insert(NPCsInfo, {
                 Entity = npcEntity,
                 Guid = npcEntity.Uuid.EntityUuid,
                 Distance = distance,
-                Name = Ext.Loca.GetTranslatedString(npcEntity.DisplayName.NameKey.Handle.Handle)
+                Name = Ext.Loca.GetTranslatedString(npcEntity.DisplayName.NameKey.Handle.Handle),
             })
         end
     end
 
     -- Sort the NPCs by distance in descending order
-    table.sort(NPCsInfo, function(a, b) return a.Distance > b.Distance end)
+    table.sort(NPCsInfo, function(a, b)
+        return a.Distance > b.Distance
+    end)
 
     return NPCsInfo
 end
@@ -264,7 +297,7 @@ end
 ---@return {Entity: EntityHandle, Guid: Guid, Distance:number, Name:string, Template:Guid}[]
 function VCHelpers.Object:GetNearbyItems(source, radius, ignoreHeight, includeInSourceInventory)
     local sourceEntity = self:GetEntity(source)
-    local pos = sourceEntity ~= nil and sourceEntity.Transform.Transform.Translate or source
+    local pos = resolveSourcePosition(sourceEntity, source)
     radius = radius or self.DefaultNearbyRadius
     if not pos then return {} end
 
@@ -280,13 +313,15 @@ function VCHelpers.Object:GetNearbyItems(source, radius, ignoreHeight, includeIn
                     Guid = entity.Uuid.EntityUuid,
                     Distance = distance,
                     Name = VCHelpers.Loca:GetDisplayName(entity),
-                    TemplateId = entity.ServerItem.Template.Id
+                    TemplateId = entity.ServerItem.Template.Id,
                 })
             end
         end
     end
 
-    table.sort(results, function(a, b) return a.Distance < b.Distance end)
+    table.sort(results, function(a, b)
+        return a.Distance < b.Distance
+    end)
     return results
 end
 
@@ -303,12 +338,7 @@ end
 -- Main function to get both nearby characters and items, with nil checks for Transform
 function VCHelpers.Object:GetNearbyCharactersAndItems(source, radius, ignoreHeight, includeInSourceInventory)
     local sourceEntity = self:GetEntity(source)
-    local pos
-    if sourceEntity and sourceEntity.Transform and sourceEntity.Transform.Transform and sourceEntity.Transform.Transform.Translate then
-        pos = sourceEntity.Transform.Transform.Translate
-    else
-        pos = source
-    end
+    local pos = resolveSourcePosition(sourceEntity, source)
     radius = radius or self.DefaultNearbyRadius
     if not pos then return {} end
 
@@ -319,20 +349,23 @@ function VCHelpers.Object:GetNearbyCharactersAndItems(source, radius, ignoreHeig
         if entity then
             local isItem = entity.IsItem
             -- Check Transform presence for position and continue if missing
-            local entityPos = (entity.Transform and entity.Transform.Transform and entity.Transform.Transform.Translate) or
-            nil
+            local entityPos = getEntityPosition(entity)
             if entityPos then
+                local templateId = nil
+                if isItem then templateId = getServerItemTemplateId(entity) end
                 -- For characters, includeInSourceInventory is irrelevant
                 -- For items, check if we should include it
-                if not isItem or (includeInSourceInventory or not VCHelpers.Inventory:ItemIsInInventory(entity, sourceEntity)) then
+                if
+                    not isItem
+                    or (includeInSourceInventory or not VCHelpers.Inventory:ItemIsInInventory(entity, sourceEntity))
+                then
                     local distance = VCHelpers.Grid:GetDistance(pos, entityPos, ignoreHeight)
                     table.insert(results, {
                         Entity = entity,
-                        Guid = entity.Uuid and entity.Uuid.EntityUuid or nil,
+                        Guid = getEntityGuid(entity),
                         Distance = distance,
                         Name = VCHelpers.Loca:GetDisplayName(entity),
-                        TemplateId = (isItem and entity.ServerItem and entity.ServerItem.Template and entity.ServerItem.Template.Id) or
-                        nil
+                        TemplateId = templateId,
                     })
                 end
             end
@@ -340,7 +373,9 @@ function VCHelpers.Object:GetNearbyCharactersAndItems(source, radius, ignoreHeig
     end
 
     -- Sort the combined list by distance
-    table.sort(results, function(a, b) return a.Distance < b.Distance end)
+    table.sort(results, function(a, b)
+        return a.Distance < b.Distance
+    end)
 
     return results
 end
@@ -350,9 +385,7 @@ end
 function VCHelpers.Object:GetRootTemplate(object)
     local entityObj = self:GetObject(object)
     if entityObj ~= nil then
-        if entityObj.Template ~= nil then
-            return Ext.Template.GetRootTemplate(entityObj.Template.Id)
-        end
+        if entityObj.Template ~= nil then return Ext.Template.GetRootTemplate(entityObj.Template.Id) end
     end
 end
 
@@ -360,7 +393,7 @@ end
 ---@deprecated Use VCHelpers.Format:LocalTemplate instead
 ---@param object EntityHandle
 function VCHelpers.Object:GetItemUUID(object)
-    return object.TemplateName .. '_' .. object.Guid
+    return object.TemplateName .. "_" .. object.Guid
 end
 
 ---@return EntityHandle|nil
@@ -369,9 +402,7 @@ function VCHelpers.Object:GetHostEntity()
         return Ext.Entity.Get(Osi.GetHostCharacter())
     else
         for _, entity in pairs(Ext.Entity.GetAllEntitiesWithComponent("ClientControl")) do
-            if entity.UserReservedFor.UserID == 1 then
-                return entity
-            end
+            if entity.UserReservedFor.UserID == 1 then return entity end
         end
     end
 end
@@ -379,21 +410,30 @@ end
 ---@param object Guid
 function VCHelpers.Object:DumpObjectEntity(object, fileName)
     local objectEntity = Ext.Entity.Get(object)
-    local fullFileName = 'object-entity-' ..
-        VCHelpers.Loca:GetDisplayName(object) .. '-' .. fileName .. '-' .. Ext.Utils.MonotonicTime() .. '.json'
+    local fullFileName = "object-entity-"
+        .. VCHelpers.Loca:GetDisplayName(object)
+        .. "-"
+        .. fileName
+        .. "-"
+        .. Ext.Utils.MonotonicTime()
+        .. ".json"
     Ext.IO.SaveFile(fullFileName, Ext.DumpExport(objectEntity:GetAllComponents()))
     VCDebug(0, "Dumped object entity (" .. VCHelpers.Loca:GetDisplayName(object) .. ") to " .. fullFileName)
 end
 
 ---@param object Guid
 function VCHelpers.Object:IsObjectInWorld(object)
-    return Osi.IsInInventory(object) == 0
+    local entity = self:GetEntity(object)
+    if entity == nil then return false end
+    return entity.InventoryMember == nil
 end
 
 --- Ping an object and play an effect on it
 ---@param object GUIDSTRING The UUID of the object
 ---@return nil
+-- bg3-lint: allow BG3-MOVABLE -- Shared callers; no-ops on the client.
 function VCHelpers.Object:PingObject(object)
+    if not Ext.IsServer() then return end
     local objectPositionX, objectPositionY, objectPositionZ = Osi.GetPosition(object)
     if objectPositionX and objectPositionY and objectPositionZ then
         Osi.RequestPing(objectPositionX, objectPositionY, objectPositionZ, object, Osi.GetHostCharacter())

@@ -47,8 +47,6 @@ function VCEntityEventBase:RegisterEvent()
     ---@param component string
     ---@param flags integer
     Ext.Entity.Subscribe(self.Component, function(entity, component, flags)
-        if self:HasCallback() then
-            self:Throw(self:CreateParams(entity, component, flags), entity)
-        end
+        if self:HasCallback() then self:Throw(self:CreateParams(entity, component, flags), entity) end
     end)
 end

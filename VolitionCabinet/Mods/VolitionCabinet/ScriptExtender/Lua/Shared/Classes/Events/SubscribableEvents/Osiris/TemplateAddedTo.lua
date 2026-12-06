@@ -10,8 +10,8 @@ VCParams.TemplateAddedTo = VCEventParamsBase:Create("VCTemplateAddedToParams")
 
 ---@class VCEventTemplateAddedTo: VCOsirisEventBase
 ---@field Subscribe fun(self:VCEventTemplateAddedTo, callback:fun(e:VCTemplateAddedToParams))
-Events.Osiris.TemplateAddedTo = VCOsirisEventBase:CreateEvent("VCEventTemplateAddedTo",
-    { OsirisEvent = "TemplateAddedTo", OsirisArity = 4 })
+Events.Osiris.TemplateAddedTo =
+    VCOsirisEventBase:CreateEvent("VCEventTemplateAddedTo", { OsirisEvent = "TemplateAddedTo", OsirisArity = 4 })
 
 ---@param template Guid
 ---@param object Guid
@@ -19,7 +19,7 @@ Events.Osiris.TemplateAddedTo = VCOsirisEventBase:CreateEvent("VCEventTemplateAd
 ---@param addType string
 ---@return VCTemplateAddedToParams
 function Events.Osiris.TemplateAddedTo:CreateParams(template, object, holder, addType)
-    local params = VCParams.TemplateAddedTo:New {
+    local params = VCParams.TemplateAddedTo:New({
         Template = VCHelpers.Format:Guid(template),
         EntityGuid = VCHelpers.Format:Guid(object),
         Entity = VCHelpers.Object:GetEntity(object),
@@ -27,6 +27,6 @@ function Events.Osiris.TemplateAddedTo:CreateParams(template, object, holder, ad
         HolderGuid = VCHelpers.Format:Guid(holder),
         Holder = VCHelpers.Object:GetEntity(holder),
         AddType = addType,
-    }
+    })
     return params
 end

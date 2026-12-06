@@ -40,13 +40,14 @@ end
 ---@param ignoreHeight? boolean
 ---@return number
 function VCHelpers.Grid:GetDistance(origin, target, ignoreHeight)
-    ignoreHeight = ignoreHeight == nil and self.Defaults.IgnoreHeight or ignoreHeight
+    if ignoreHeight == nil then ignoreHeight = self.Defaults.IgnoreHeight end
     return self:GetDistancePOW(origin, target, ignoreHeight)
 end
 
 function VCHelpers.Grid:GetDistancePOW(pos, position2, ignoreHeight)
     local xDiff = pos[1] - position2[1]
-    local yDiff = ignoreHeight and 0 or (pos[2] - position2[2])
+    local yDiff = pos[2] - position2[2]
+    if ignoreHeight then yDiff = 0 end
     local zDiff = pos[3] - position2[3]
     return math.sqrt((xDiff * xDiff) + (yDiff * yDiff) + (zDiff * zDiff))
 end
@@ -86,9 +87,7 @@ end
 function VCHelpers.Grid:IsInMoveActionRadius(position)
     for _, move in pairs(self.OccupiedRadii) do
         local distance = self:GetDistance(position, move.Destination, false)
-        if distance <= move.Radius then
-            return true
-        end
+        if distance <= move.Radius then return true end
     end
     return false
 end

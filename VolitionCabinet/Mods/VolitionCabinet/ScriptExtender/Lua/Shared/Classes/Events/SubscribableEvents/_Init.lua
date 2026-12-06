@@ -3,4 +3,3 @@ RequireFiles("Shared/Classes/Events/SubscribableEvents/", {
     "Custom/_Init",
     "Osiris/_Init",
 })
-

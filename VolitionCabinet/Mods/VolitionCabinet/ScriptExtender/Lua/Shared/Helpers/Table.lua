@@ -10,9 +10,7 @@ function table.getDifference(table1, table2)
     end
 
     for _, v in ipairs(table1) do
-        if not set[v] then
-            table.insert(difference, v)
-        end
+        if not set[v] then table.insert(difference, v) end
     end
 
     return difference
@@ -23,18 +21,12 @@ end
 ---@param element any The element to find
 ---@return boolean - Whether the table contains the element
 function table.contains(tbl, element)
-    if type(tbl) ~= "table" then
-        return false
-    end
+    if type(tbl) ~= "table" then return false end
 
-    if tbl == nil or element == nil then
-        return false
-    end
+    if tbl == nil or element == nil then return false end
 
     for _, value in pairs(tbl) do
-        if value == element then
-            return true
-        end
+        if value == element then return true end
     end
     return false
 end
@@ -45,9 +37,7 @@ end
 ---@return integer|nil i The index of the element in the table, or nil if the element is not found
 function table.indexOf(tbl, element)
     for i, value in ipairs(tbl) do
-        if value == element then
-            return i
-        end
+        if value == element then return i end
     end
     return nil
 end
@@ -59,18 +49,14 @@ function table.isArray(tbl)
     local index = 0
     for _ in pairs(tbl) do
         index = index + 1
-        if tbl[index] == nil then
-            return false
-        end
+        if tbl[index] == nil then return false end
     end
     return true
 end
 
 --- Check if a table is empty ([], {})
 function table.isEmpty(tbl)
-    if not tbl then
-        return true
-    end
+    if not tbl then return true end
     return next(tbl) == nil
 end
 
@@ -82,16 +68,12 @@ function table.lazyLoad(t, key, loader)
     local cache = {}
     setmetatable(t, {
         __index = function(_, k)
-            if k ~= key then
-                return nil
-            end
+            if k ~= key then return nil end
 
-            if not cache[key] or table.isEmpty(cache[key]) then
-                cache[key] = loader()
-            end
+            if not cache[key] or table.isEmpty(cache[key]) then cache[key] = loader() end
 
             return cache[key]
-        end
+        end,
     })
 end
 
@@ -107,9 +89,7 @@ function table.hasCommonElements(table1, table2)
     end
 
     for _, element in ipairs(table2) do
-        if elementsSet[element] then
-            return true
-        end
+        if elementsSet[element] then return true end
     end
 
     return false

@@ -1,5 +1,3 @@
-RequireFiles("Client/",
-    {
-        "Helpers/_Init"
-    }
-)
+RequireFiles("Client/", {
+    "Helpers/_Init",
+})

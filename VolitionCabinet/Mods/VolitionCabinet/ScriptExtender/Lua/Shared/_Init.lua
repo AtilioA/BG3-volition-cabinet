@@ -15,6 +15,4 @@ RequireFiles("Shared/", {
     "Classes/_Init",
 })
 
-if Ext.Debug.IsDeveloperMode() then
-    VCHelpers.Log:LogGameStates()
-end
+if Ext.Debug.IsDeveloperMode() then VCHelpers.Log:LogGameStates() end

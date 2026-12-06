@@ -65,9 +65,7 @@ local function getTreasureTableSnapshots(helper, treasureTableNames)
     for _, treasureTableName in ipairs(treasureTableNames) do
         if treasureTableName and treasureTableName ~= "" and treasureTableName ~= "Empty" then
             local snapshot = helper:GetTT(treasureTableName)
-            if snapshot then
-                table.insert(snapshots, snapshot)
-            end
+            if snapshot then table.insert(snapshots, snapshot) end
         end
     end
 
@@ -79,9 +77,7 @@ end
 ---@param template GameObjectTemplate
 ---@return table|nil
 local function buildTreasureTableResult(helper, template)
-    if template.TemplateType ~= "character" then
-        return nil
-    end
+    if template.TemplateType ~= "character" then return nil end
     local treasureTables = getTreasureTableSnapshots(helper, template.TradeTreasures)
     local locaName
     if template.DisplayName and template.DisplayName.Handle then
@@ -92,7 +88,7 @@ local function buildTreasureTableResult(helper, template)
         LocaName = locaName,
         Name = template.Name,
         Root = template.Id,
-        treasureTables = treasureTables
+        treasureTables = treasureTables,
     }
 end
 
@@ -101,7 +97,8 @@ end
 function VCHelpers.TreasureTable:GenerateTreasureTableFile(filename)
     filename = filename or "All_TTs.json"
     local templates = Ext.Template.GetAllRootTemplates()
-    local localTemp = Ext.Template.GetAllLocalTemplates()
+    local localTemp = {}
+    if Ext.IsServer() then localTemp = Ext.Template.GetAllLocalTemplates() end
     local result = {}
 
     local allTemplates = {}
@@ -114,9 +111,7 @@ function VCHelpers.TreasureTable:GenerateTreasureTableFile(filename)
 
     for _, template in ipairs(allTemplates) do
         local entry = buildTreasureTableResult(self, template)
-        if entry then
-            table.insert(result, entry)
-        end
+        if entry then table.insert(result, entry) end
     end
 
     Ext.IO.SaveFile(filename, Ext.DumpExport(result))
@@ -126,9 +121,7 @@ end
 function VCHelpers.TreasureTable:GenerateTreasureTableFromTemplate(template)
     local result = {}
     local entry = buildTreasureTableResult(self, template)
-    if entry then
-        table.insert(result, entry)
-    end
+    if entry then table.insert(result, entry) end
     local filename = string.format("%s_TT.json", template.Name)
     Ext.IO.SaveFile(filename, Ext.DumpExport(result))
 end
@@ -186,9 +179,17 @@ local function appendTreasureCategoryCandidates(helper, treasureCategoryName, ca
         local isValidMinAmount = isNonnegativeInteger(item.MinAmount)
         local isValidMaxAmount = isNonnegativeInteger(item.MaxAmount)
         if not isValidName or not isValidMinAmount or not isValidMaxAmount or item.MaxAmount < item.MinAmount then
-            VCWarn(0, string.format(
-                "Invalid treasure category item in '%s' at index %d: Name=%s, MinAmount=%s, MaxAmount=%s",
-                treasureCategoryName, itemIndex, tostring(item.Name), tostring(item.MinAmount), tostring(item.MaxAmount)))
+            VCWarn(
+                0,
+                string.format(
+                    "Invalid treasure category item in '%s' at index %d: Name=%s, MinAmount=%s, MaxAmount=%s",
+                    treasureCategoryName,
+                    itemIndex,
+                    tostring(item.Name),
+                    tostring(item.MinAmount),
+                    tostring(item.MaxAmount)
+                )
+            )
         else
             local templateInfo = VCHelpers.Template.TemplateNameToUUID[item.Name]
             ---@type ItemTemplate?
@@ -201,12 +202,14 @@ local function appendTreasureCategoryCandidates(helper, treasureCategoryName, ca
                     Id = template.Id,
                     MinAmount = item.MinAmount,
                     MaxAmount = item.MaxAmount,
-                    NestedItems = {}
+                    NestedItems = {},
                 }
 
                 for _, nestedTreasureTableName in ipairs(template.InventoryList or {}) do
-                    appendCandidates(candidate.NestedItems,
-                        resolveTreasureTable(helper, nestedTreasureTableName, state, false))
+                    appendCandidates(
+                        candidate.NestedItems,
+                        resolveTreasureTable(helper, nestedTreasureTableName, state, false)
+                    )
                 end
 
                 table.insert(candidates, candidate)
@@ -222,9 +225,7 @@ end
 ---@param isRoot boolean
 ---@return TreasureCandidate[]?
 resolveTreasureTable = function(helper, treasureTableName, state, isRoot)
-    if not treasureTableName or treasureTableName == "" or treasureTableName == "Empty" then
-        return {}
-    end
+    if not treasureTableName or treasureTableName == "" or treasureTableName == "Empty" then return {} end
 
     if state.active[treasureTableName] then
         warnForCycle(state, treasureTableName)
@@ -234,9 +235,7 @@ resolveTreasureTable = function(helper, treasureTableName, state, isRoot)
     local treasureTable = helper:GetTT(treasureTableName)
     if not treasureTable then
         VCWarn(1, "Treasure table not found: " .. treasureTableName)
-        if isRoot then
-            return nil
-        end
+        if isRoot then return nil end
         return {}
     end
 
@@ -247,8 +246,7 @@ resolveTreasureTable = function(helper, treasureTableName, state, isRoot)
     for _, subTable in ipairs(treasureTable.SubTables or {}) do
         for _, category in ipairs(subTable.Categories or {}) do
             if category.TreasureTable then
-                appendCandidates(candidates,
-                    resolveTreasureTable(helper, category.TreasureTable, state, false))
+                appendCandidates(candidates, resolveTreasureTable(helper, category.TreasureTable, state, false))
             end
             if category.TreasureCategory then
                 appendTreasureCategoryCandidates(helper, category.TreasureCategory, candidates, state)
@@ -280,9 +278,7 @@ end
 ---@param candidates TreasureCandidate[] The candidates returned by ResolveTreasureTableCandidates.
 ---@return integer refilledCount Number of distinct templates refilled.
 function VCHelpers.TreasureTable:RefillContainerWithTreasureCandidates(containerID, candidates)
-    if not containerID or containerID == "" or not candidates then
-        return 0
-    end
+    if not containerID or containerID == "" or not candidates then return 0 end
 
     ---@type TreasureRefillAggregate[]
     local aggregates = {}
@@ -295,7 +291,7 @@ function VCHelpers.TreasureTable:RefillContainerWithTreasureCandidates(container
             aggregate = {
                 Id = candidate.Id,
                 MinAmount = 0,
-                NestedItems = {}
+                NestedItems = {},
             }
             aggregateById[candidate.Id] = aggregate
             table.insert(aggregates, aggregate)
@@ -308,19 +304,18 @@ function VCHelpers.TreasureTable:RefillContainerWithTreasureCandidates(container
     local refilledCount = 0
     for _, aggregate in ipairs(aggregates) do
         -- only repairs the first existing copy; multi-copy repair would need GetAllItemsWithTemplateInInventory
-        local existingItem = #aggregate.NestedItems > 0
-            and VCHelpers.Inventory:GetItemTemplateInInventory(aggregate.Id, containerID, false)
-            or nil
-
-        local hasRefillCreatedItem = VCHelpers.Inventory:RefillInventoryWithItem(aggregate.Id, aggregate.MinAmount,
-            containerID)
-
-        if hasRefillCreatedItem then
-            refilledCount = refilledCount + 1
+        local existingItem = nil
+        if #aggregate.NestedItems > 0 then
+            existingItem = VCHelpers.Inventory:GetItemTemplateInInventory(aggregate.Id, containerID, false)
         end
+
+        local hasRefillCreatedItem =
+            VCHelpers.Inventory:RefillInventoryWithItem(aggregate.Id, aggregate.MinAmount, containerID)
+
+        if hasRefillCreatedItem then refilledCount = refilledCount + 1 end
         if existingItem then
-            refilledCount = refilledCount +
-                self:RefillContainerWithTreasureCandidates(existingItem.Uuid.EntityUuid, aggregate.NestedItems)
+            refilledCount = refilledCount
+                + self:RefillContainerWithTreasureCandidates(existingItem.Uuid.EntityUuid, aggregate.NestedItems)
         end
     end
 

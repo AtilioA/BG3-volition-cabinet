@@ -13,9 +13,9 @@ Events.Entity.Health = VCEntityEventBase:CreateEvent("VCEventEntityHealth", { Co
 ---@param flags integer
 ---@return VCEntityHealthParams
 function Events.Entity.Health:CreateParams(entity, entityComponent, flags)
-    return VCParams.EntityHealth:New {
+    return VCParams.EntityHealth:New({
         Entity = entity,
         Health = entity[entityComponent],
-        Flags = flags
-    }
+        Flags = flags,
+    })
 end

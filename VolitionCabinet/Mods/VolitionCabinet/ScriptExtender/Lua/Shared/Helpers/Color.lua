@@ -23,7 +23,6 @@ function VCHelpers.Color:NormalizedRGBA(r, g, b, a)
     return { r / 255, g / 255, b / 255, a }
 end
 
-
 --- Deprecated: Use VCHelpers.Color:HexToRGBA instead
 function VCHelpers.Color:hex_to_rgba(hex)
     return self:HexToRGBA(hex)
@@ -33,17 +32,17 @@ end
 ---@param hex string The hex color string
 ---@return vec4
 function VCHelpers.Color:HexToRGBA(hex)
-    hex = hex:gsub('#', '')
+    hex = hex:gsub("#", "")
     local r, g, b, a
 
     if hex:len() == 3 then
-        r = tonumber('0x' .. hex:sub(1, 1)) * 17 / 255
-        g = tonumber('0x' .. hex:sub(2, 2)) * 17 / 255
-        b = tonumber('0x' .. hex:sub(3, 3)) * 17 / 255
+        r = tonumber("0x" .. hex:sub(1, 1)) * 17 / 255
+        g = tonumber("0x" .. hex:sub(2, 2)) * 17 / 255
+        b = tonumber("0x" .. hex:sub(3, 3)) * 17 / 255
     elseif hex:len() == 6 then
-        r = tonumber('0x' .. hex:sub(1, 2)) / 255
-        g = tonumber('0x' .. hex:sub(3, 4)) / 255
-        b = tonumber('0x' .. hex:sub(5, 6)) / 255
+        r = tonumber("0x" .. hex:sub(1, 2)) / 255
+        g = tonumber("0x" .. hex:sub(3, 4)) / 255
+        b = tonumber("0x" .. hex:sub(5, 6)) / 255
     end
 
     r = r or 0
@@ -65,5 +64,5 @@ end
 ---@param rgba vec4
 ---@return string
 function VCHelpers.Color:RGBAToHex(rgba)
-    return string.format('%.2x%.2x%.2x%.2x', rgba[1], rgba[2], rgba[3], rgba[4] or 1)
+    return string.format("%.2x%.2x%.2x%.2x", rgba[1], rgba[2], rgba[3], rgba[4] or 1)
 end

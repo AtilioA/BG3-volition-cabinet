@@ -16,8 +16,7 @@ local ListTypes = {
     ALLOWLIST = "allowlist",
 }
 
---- Merges defaultItems with the loaded items, adding missing/new options
---- and ensuring that the items list remains a key-value mapping.
+--- Merges defaultItems with the loaded items, adding missing/new options and ensuring that the items list remains a key-value mapping.
 function ItemList:MergeItems(defaultItems)
     local hasNewItems = false
     for key, value in pairs(defaultItems or {}) do
@@ -63,9 +62,7 @@ end
 --- @param useDefaultItems boolean If true, the default items will be used instead of the current items.
 function ItemList:Save(useDefaultItems)
     local writeItems = self.items
-    if useDefaultItems then
-        writeItems = self.defaultItems
-    end
+    if useDefaultItems then writeItems = self.defaultItems end
 
     local jsonString = Ext.Json.Stringify(writeItems, { Beautify = true })
     Ext.IO.SaveFile(self.filePath, jsonString)
@@ -116,9 +113,7 @@ end
 function ItemList:GetRandomItem()
     local randomItems = {}
     for itemName, isIncluded in pairs(self.items) do
-        if isIncluded then
-            table.insert(randomItems, itemName)
-        end
+        if isIncluded then table.insert(randomItems, itemName) end
     end
 
     if #randomItems > 0 then
@@ -135,9 +130,7 @@ function ItemList:FilterOutIgnoredItems(inventory)
     local filteredItems = {}
     for _, item in ipairs(inventory) do
         -- Check if the item's template name is in the ignored items list
-        if not self:Contains(item.TemplateName) then
-            table.insert(filteredItems, item)
-        end
+        if not self:Contains(item.TemplateName) then table.insert(filteredItems, item) end
     end
 
     return filteredItems

@@ -22,9 +22,7 @@ function VCExtenderEventBase:RegisterEvent()
     self.ExtenderEvent:Subscribe(function(e)
         if self:HasCallback() then
             self:Throw(self:CreateParams(e))
-            if self.Stop then
-                e:StopPropagation()
-            end
+            if self.Stop then e:StopPropagation() end
         end
     end)
 end

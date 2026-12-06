@@ -1,5 +1,3 @@
-RequireFiles("Client/Helpers/",
-    {
-        "KeybindingManager"
-    }
-)
+RequireFiles("Client/Helpers/", {
+    "KeybindingManager",
+})

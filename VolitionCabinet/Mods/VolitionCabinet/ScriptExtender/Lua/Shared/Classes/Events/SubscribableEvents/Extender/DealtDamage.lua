@@ -13,9 +13,7 @@ VCParams.DealtDamage = VCEventParamsBase:Create("VCDealtDamageParams")
 ---@return boolean
 function VCParams.DealtDamage:FromSpell(...)
     for _, id in pairs({ ... }) do
-        if self.SpellId == id then
-            return true
-        end
+        if self.SpellId == id then return true end
     end
     return false
 end
@@ -23,32 +21,28 @@ end
 --- Checks if the damage was dealt from a spell that contains the given name. Accepts any number of string params.
 function VCParams.DealtDamage:FromSpellPrototype(...)
     for _, id in pairs({ ... }) do
-        if string.find(self.SpellId, id) then
-            return true
-        end
+        if string.find(self.SpellId, id) then return true end
     end
     return false
 end
 
 ---@class VCEventDealtDamage: VCExtenderEventBase
 ---@field Subscribe fun(self:VCEventDealtDamage, callback:fun(e:VCDealtDamageParams))
-Events.Extender.DealtDamage = VCExtenderEventBase:CreateEvent("VCEventDealtDamage",
-    { ExtenderEvent = Ext.Events.DealtDamage })
+Events.Extender.DealtDamage =
+    VCExtenderEventBase:CreateEvent("VCEventDealtDamage", { ExtenderEvent = Ext.Events.DealtDamage })
 
 ---@param e EsvLuaDealtDamageEvent
 ---@return VCDealtDamageParams
 function Events.Extender.DealtDamage:CreateParams(e)
-    local params = VCParams.DealtDamage:New {
+    local params = VCParams.DealtDamage:New({
         Event = e,
         Attacker = e.Caster,
         Target = e.Target,
         SpellId = e.SpellId.Prototype,
-        TotalDamage = e.Result.DamageSums.TotalDamageDone
-    }
+        TotalDamage = e.Result.DamageSums.TotalDamageDone,
+    })
 
-    if e.Caster ~= nil then
-        params.AttackerGuid = e.Caster.Uuid.EntityUuid
-    end
+    if e.Caster ~= nil then params.AttackerGuid = e.Caster.Uuid.EntityUuid end
 
     params.TargetGuid = e.Target.Uuid.EntityUuid
 

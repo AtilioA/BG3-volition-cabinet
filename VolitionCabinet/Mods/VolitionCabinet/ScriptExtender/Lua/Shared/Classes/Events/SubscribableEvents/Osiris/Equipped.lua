@@ -13,11 +13,11 @@ Events.Osiris.Equipped = VCOsirisEventBase:CreateEvent("VCEventEquipped", { Osir
 ---@param character Guid
 ---@return VCEquippedParams
 function Events.Osiris.Equipped:CreateParams(item, character)
-    local params = VCParams.Equipped:New {
+    local params = VCParams.Equipped:New({
         CharacterGuid = VCHelpers.Format:Guid(character),
         Character = Ext.Entity.Get(character),
         ItemGuid = VCHelpers.Format:Guid(item),
         Item = Ext.Entity.Get(item),
-    }
+    })
     return params
 end

@@ -12,10 +12,18 @@
 ---@field BackgroundColor vec3
 ---@field ApplyColor boolean
 ---@field DebugLevel integer
+local machine = "C"
+if Ext.IsServer() then machine = "S" end
+
+local function getDebugLevelValue(debugLevel)
+    if debugLevel then return tonumber(debugLevel) or 0 end
+    return 0
+end
+
 VolitionCabinetPrinter = _Class:Create("VolitionCabinetPrinter", nil, {
     Authorship = "Volitio's",
     Prefix = "VolitionCabinetPrinter",
-    Machine = Ext.IsServer() and "S" or "C",
+    Machine = machine,
     Beautify = true,
     StringifyInternalTypes = true,
     IterateUserdata = true,
@@ -51,7 +59,7 @@ end
 function VolitionCabinetPrinter:Colorize(text, fontColor, backgroundColor)
     local fr, fg, fb = table.unpack(fontColor or self.FontColor)
     local br, bg, bb = table.unpack(backgroundColor or self.BackgroundColor)
-    return string.format("\x1b[38;2;%s;%s;%s;48;2;%s;%s;%sm%s", fr, fg, fb, br, bg, bb, text)
+    return string.format("\27[38;2;%s;%s;%s;48;2;%s;%s;%sm%s", fr, fg, fb, br, bg, bb, text)
 end
 
 function VolitionCabinetPrinter:ToggleApplyColor()
@@ -61,7 +69,7 @@ end
 
 ---@vararg any
 function VolitionCabinetPrinter:Print(debugLevel, ...)
-    if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
+    if self.DebugLevel >= getDebugLevelValue(debugLevel) then
         local s
         if self.DebugLevel > 0 then
             s = string.format("[%s][D%s]: ", self.Prefix, debugLevel)
@@ -69,9 +77,7 @@ function VolitionCabinetPrinter:Print(debugLevel, ...)
             s = string.format("[%s]: ", self.Prefix)
         end
 
-        if self.ApplyColor then
-            s = self:Colorize(s)
-        end
+        if self.ApplyColor then s = self:Colorize(s) end
 
         local f
         if #{ ... } <= 1 then
@@ -85,19 +91,16 @@ function VolitionCabinetPrinter:Print(debugLevel, ...)
 end
 
 function VolitionCabinetPrinter:PrintTest(debugLevel, ...)
-    if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
-        local s
-        if self.DebugLevel > 1 then
-            s = string.format("[%s][%s%s][%s]: ", self.Prefix, "TEST-", debugLevel,
-                VCHelpers.Format:MonotonicTimeToString())
-        else
-            s = string.format("[%s][%s%s][%s]: ", self.Prefix, "TEST-", debugLevel,
-                VCHelpers.Format:MonotonicTimeToString())
-        end
+    if self.DebugLevel >= getDebugLevelValue(debugLevel) then
+        local s = string.format(
+            "[%s][%s%s][%s]: ",
+            self.Prefix,
+            "TEST-",
+            debugLevel,
+            VCHelpers.Format:MonotonicTimeToString()
+        )
 
-        if self.ApplyColor then
-            s = self:Colorize(s)
-        end
+        if self.ApplyColor then s = self:Colorize(s) end
 
         local f
         if #{ ... } <= 1 then
@@ -111,17 +114,10 @@ function VolitionCabinetPrinter:PrintTest(debugLevel, ...)
 end
 
 function VolitionCabinetPrinter:PrintWarning(debugLevel, ...)
-    if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
-        local s
-        if self.DebugLevel > 1 then
-            s = string.format("[%s][%s]: ", self.Prefix, "WARN")
-        else
-            s = string.format("[%s][%s]: ", self.Prefix, "WARN")
-        end
+    if self.DebugLevel >= getDebugLevelValue(debugLevel) then
+        local s = string.format("[%s][%s]: ", self.Prefix, "WARN")
 
-        if self.ApplyColor then
-            s = self:Colorize(s)
-        end
+        if self.ApplyColor then s = self:Colorize(s) end
 
         local f
         if #{ ... } <= 1 then
@@ -135,19 +131,16 @@ function VolitionCabinetPrinter:PrintWarning(debugLevel, ...)
 end
 
 function VolitionCabinetPrinter:PrintDebug(debugLevel, ...)
-    if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
-        local s
-        if self.DebugLevel > 1 then
-            s = string.format("[%s][%s%s][%s]: ", self.Prefix, "DEBUG-", debugLevel,
-                VCHelpers.Format:MonotonicTimeToString())
-        else
-            s = string.format("[%s][%s%s][%s]: ", self.Prefix, "DEBUG-", debugLevel,
-                VCHelpers.Format:MonotonicTimeToString())
-        end
+    if self.DebugLevel >= getDebugLevelValue(debugLevel) then
+        local s = string.format(
+            "[%s][%s%s][%s]: ",
+            self.Prefix,
+            "DEBUG-",
+            debugLevel,
+            VCHelpers.Format:MonotonicTimeToString()
+        )
 
-        if self.ApplyColor then
-            s = self:Colorize(s)
-        end
+        if self.ApplyColor then s = self:Colorize(s) end
 
         local f
         if #{ ... } <= 1 then
@@ -164,13 +157,9 @@ function VolitionCabinetPrinter:Dump(info, useOptions, includeTime)
     if self.DebugLevel > 0 then
         s = string.format("[%s][%s]: ", self.Prefix, "DUMP")
 
-        if self.ApplyColor then
-            s = self:Colorize(s)
-        end
+        if self.ApplyColor then s = self:Colorize(s) end
 
-        if includeTime == true then
-            s = string.format("%s[%s]: ", s, VCHelpers.Format:MonotonicTimeToString())
-        end
+        if includeTime == true then s = string.format("%s[%s]: ", s, VCHelpers.Format:MonotonicTimeToString()) end
 
         s = s .. " "
 
@@ -182,7 +171,7 @@ function VolitionCabinetPrinter:Dump(info, useOptions, includeTime)
                 IterateUserdata = self.IterateUserdata,
                 AvoidRecursion = self.AvoidRecursion,
                 LimitArrayElements = self.LimitArrayElements,
-                LimitDepth = self.LimitDepth
+                LimitDepth = self.LimitDepth,
             })
         else
             infoString = Ext.DumpExport(info)
@@ -204,7 +193,7 @@ end
 
 --- VC printers
 
-VCPrinter = VolitionCabinetPrinter:New { Prefix = "VolitionCabinet", ApplyColor = true }
+VCPrinter = VolitionCabinetPrinter:New({ Prefix = "VolitionCabinet", ApplyColor = true })
 function VCPrint(...)
     VCPrinter:SetFontColor(0, 255, 255)
     VCPrinter:Print(...)
@@ -230,4 +219,6 @@ function VCDump(...)
     VCPrinter:Dump(...)
 end
 
-function VCDumpArray(...) VCPrinter:DumpArray(...) end
+function VCDumpArray(...)
+    VCPrinter:DumpArray(...)
+end

@@ -28,7 +28,7 @@ end
 --- @param filePath string The file name or relative path within the folderName.
 --- @return string The full path to the config file.
 function VCHelpers.Config:GetModFolderPath(filePath)
-    return self.folderName .. '/' .. filePath
+    return self.folderName .. "/" .. filePath
 end
 
 --- Loads a configuration from a file.
@@ -62,8 +62,10 @@ end
 
 --- Saves the current configuration to its file, using the object's values.
 function VCHelpers.Config:SaveCurrentConfig()
-    Ext.IO.SaveFile(self:GetModFolderPath(self.configFilePath),
-        Ext.Json.Stringify(self.currentConfig, { Beautify = true }))
+    Ext.IO.SaveFile(
+        self:GetModFolderPath(self.configFilePath),
+        Ext.Json.Stringify(self.currentConfig, { Beautify = true })
+    )
 end
 
 --- Updates an existing configuration with values from the default configuration.
@@ -109,6 +111,14 @@ function VCHelpers.Config:AddMissingKeys(existingConfig, defaultConfig)
     return false -- No update was made
 end
 
+---@param target table
+---@param defaults table
+local function fillMissingSubKeys(target, defaults)
+    for subKey, subValue in pairs(defaults) do
+        if target[subKey] == nil then target[subKey] = subValue end
+    end
+end
+
 function VCHelpers.Config:UpdateTypesAndValues(existingConfig, defaultConfig)
     local updated = false
     for key, newValue in pairs(defaultConfig) do
@@ -117,11 +127,7 @@ function VCHelpers.Config:UpdateTypesAndValues(existingConfig, defaultConfig)
             updated = true
             if type(newValue) == "table" then
                 existingConfig[key] = { enabled = oldValue }
-                for subKey, subValue in pairs(newValue) do
-                    if existingConfig[key][subKey] == nil then
-                        existingConfig[key][subKey] = subValue
-                    end
-                end
+                fillMissingSubKeys(existingConfig[key], newValue)
                 VCPrint(0, "Updated config structure for: " .. tostring(key) .. " (" .. self.configFilePath .. ")")
             else
                 existingConfig[key] = newValue
@@ -160,9 +166,6 @@ function VCHelpers.Config:LoadJSONConfig()
     if updated then
         self:SaveConfig(self.configFilePath, jsonConfig)
         VCPrint(0, "Config file updated with new options." .. " (" .. self.configFilePath .. ")")
-    else
-        -- Commented out because it's too verbose and we don't have access to a proper Printer object here
-        -- VCPrint(1, "Config file loaded.")
     end
 
     return jsonConfig
@@ -182,25 +185,19 @@ end
 --- Retrieves the current debug level from the configuration.
 --- @return number The current debug level, with a default of 0 if not set.
 function VCHelpers.Config:GetCurrentDebugLevel()
-    if not self.currentConfig then
-        return 0
-    end
+    if not self.currentConfig then return 0 end
 
     return tonumber(self.currentConfig.DEBUG.level) or 0
 end
 
 function VCHelpers.Config:AddConfigReloadedCallback(callback)
-    if self.onConfigReloaded == nil then
-        self.onConfigReloaded = {}
-    end
+    if self.onConfigReloaded == nil then self.onConfigReloaded = {} end
 
     table.insert(self.onConfigReloaded, callback)
 end
 
 function VCHelpers.Config:NotifyConfigReloaded()
-    if self.onConfigReloaded == nil then
-        return
-    end
+    if self.onConfigReloaded == nil then return end
 
     for _, callback in ipairs(self.onConfigReloaded) do
         callback(self)

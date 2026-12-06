@@ -9,6 +9,7 @@ VCHelpers.Party = _Class:Create("HelperParty", Helper)
 function VCHelpers.Party:GetPartyMembers()
     local teamMembers = {}
 
+    if not Ext.IsServer() then return teamMembers end
     local allPlayers = Osi.DB_Players:Get(nil)
     for _, player in ipairs(allPlayers) do
         if not string.match(player[1]:lower(), "%f[%A]dummy%f[%A]") then
@@ -24,6 +25,7 @@ end
 function VCHelpers.Party:GetAllPartyMembers()
     local teamMembers = {}
 
+    if not Ext.IsServer() then return teamMembers end
     local teamplayer = Osi.DB_PartOfTheTeam:Get(nil)
     if not teamplayer then return teamMembers end
 
@@ -46,12 +48,11 @@ end
 ---@return Guid[] otherPartyMembers A table of guids of other party members
 function VCHelpers.Party:GetOtherPartyMembers(characterGuid)
     local otherPartyMembers = {}
+    if not Ext.IsServer() then return otherPartyMembers end
     local companions = Osi.DB_Players:Get(nil)
     for i, companion in ipairs(companions) do
         local companionGuid = VCHelpers.Format:Guid(tostring(companion[1]))
-        if companionGuid ~= characterGuid then
-            table.insert(otherPartyMembers, companionGuid)
-        end
+        if companionGuid ~= characterGuid then table.insert(otherPartyMembers, companionGuid) end
     end
 
     return otherPartyMembers

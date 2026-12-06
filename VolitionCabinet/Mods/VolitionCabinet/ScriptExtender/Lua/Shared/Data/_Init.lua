@@ -1,4 +1,4 @@
 Data = {}
 RequireFiles("Shared/Data/", {
-    "Origins"
+    "Origins",
 })

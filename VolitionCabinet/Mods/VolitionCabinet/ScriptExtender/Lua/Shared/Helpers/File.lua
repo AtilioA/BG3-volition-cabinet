@@ -10,9 +10,7 @@ function VCHelpers.File:LoadStats(modDirectoryName, files, debug)
         Ext.Stats.LoadStatsFile(fileName, debug)
     end
 
-    if debug then
-        VCDebug(1, "Finished loading stat files.")
-    end
+    if debug then VCDebug(1, "Finished loading stat files.") end
 end
 
 ---@param files string[]
@@ -26,17 +24,15 @@ function VCHelpers.File:LoadLoca(files, debug)
             local handle, value = string.match(line, '<content contentuid="(%w+)".->(.+)</content>')
             if handle ~= nil and value ~= nil then
                 value = value:gsub("&[lg]t;", {
-                    ['&lt;'] = "<",
-                    ['&gt;'] = ">"
+                    ["&lt;"] = "<",
+                    ["&gt;"] = ">",
                 })
                 Ext.Loca.UpdateTranslatedString(handle, value)
             end
         end
     end
 
-    if debug then
-        VCDebug(0, "Finished loading loca files.")
-    end
+    if debug then VCDebug(0, "Finished loading loca files.") end
 end
 
 ---@param object any
@@ -70,6 +66,6 @@ function VCHelpers.File:GenerateIDEHelpers()
         -- AddDeprecated = false,
         AddAliasEnums = true,
         UseBaseExtraData = false,
-        GenerateExtraDataAsClass = false
+        GenerateExtraDataAsClass = false,
     })
 end

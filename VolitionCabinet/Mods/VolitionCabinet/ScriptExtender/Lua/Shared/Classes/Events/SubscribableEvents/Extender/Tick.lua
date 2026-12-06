@@ -9,7 +9,7 @@ Events.Extender.Tick = VCExtenderEventBase:CreateEvent("VCEventTick", { Extender
 ---@param e LuaTickEvent
 ---@return VCTickParams
 function Events.Extender.Tick:CreateParams(e)
-    return VCParams.Tick:New {
-        Time = e.Time
-    }
+    return VCParams.Tick:New({
+        Time = e.Time,
+    })
 end

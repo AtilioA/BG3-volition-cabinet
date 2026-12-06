@@ -10,8 +10,8 @@ VCParams.UsingSpell = VCEventParamsBase:Create("VCUsingSpellParams")
 
 ---@class VCEventUsingSpell: VCOsirisEventBase
 ---@field Subscribe fun(self:VCEventUsingSpell, callback:fun(e:VCUsingSpellParams))
-Events.Osiris.UsingSpell = VCOsirisEventBase:CreateEvent("VCEventUsingSpell",
-    { OsirisEvent = "UsingSpell", OsirisArity = 5 })
+Events.Osiris.UsingSpell =
+    VCOsirisEventBase:CreateEvent("VCEventUsingSpell", { OsirisEvent = "UsingSpell", OsirisArity = 5 })
 
 ---@param attacker Guid
 ---@param spell string
@@ -20,7 +20,7 @@ Events.Osiris.UsingSpell = VCOsirisEventBase:CreateEvent("VCEventUsingSpell",
 ---@param storyActionID integer
 ---@return VCUsingSpellParams
 function Events.Osiris.UsingSpell:CreateParams(attacker, spell, spellType, spellElement, storyActionID)
-    local params = VCParams.UsingSpell:New {
+    local params = VCParams.UsingSpell:New({
         AttackerEntity = VCHelpers.Object:GetEntity(attacker),
         AttackerObject = VCHelpers.Object:GetObject(attacker),
         AttackerGuid = VCHelpers.Format:Guid(attacker),
@@ -28,6 +28,6 @@ function Events.Osiris.UsingSpell:CreateParams(attacker, spell, spellType, spell
         SpelType = spellType,
         SpellElement = spellElement,
         StoryID = storyActionID,
-    }
+    })
     return params
 end

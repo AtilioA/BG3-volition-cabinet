@@ -12,14 +12,18 @@ function VCHelpers.System:Watch(system)
         for prop in pairs(props) do
             local value = sys[prop]
             local valueType = Ext.Types.GetBaseValueType(value)
-            local isCollection = valueType == "Set" or valueType == "Map" or valueType == "Array" or valueType == "table"
-            local current = isCollection and #value or value
+            local isCollection = valueType == "Set"
+                or valueType == "Map"
+                or valueType == "Array"
+                or valueType == "table"
+            local current = value
+            if isCollection then current = #value end
             if previousValues[prop] ~= current then
-                Ext.Log.Print(string.format("%s.%s %s --> %s", system, prop, tostring(previousValues[prop]), tostring(current)))
+                Ext.Log.Print(
+                    string.format("%s.%s %s --> %s", system, prop, tostring(previousValues[prop]), tostring(current))
+                )
                 previousValues[prop] = current
-                if isCollection and current ~= 0 then
-                    Ext.Dump(value)
-                end
+                if isCollection and current ~= 0 then Ext.Dump(value) end
             end
         end
     end)
@@ -36,13 +40,14 @@ function VCHelpers.System:WatchProperty(system, property)
         local value = sys[property]
         local valueType = Ext.Types.GetBaseValueType(value)
         local isCollection = valueType == "Set" or valueType == "Map" or valueType == "Array" or valueType == "table"
-        local current = isCollection and #value or value
+        local current = value
+        if isCollection then current = #value end
         if previousValue ~= current then
-            Ext.Log.Print(string.format("%s.%s %s --> %s", system, property, tostring(previousValue), tostring(current)))
+            Ext.Log.Print(
+                string.format("%s.%s %s --> %s", system, property, tostring(previousValue), tostring(current))
+            )
             previousValue = current
-            if isCollection and current ~= 0 then
-                Ext.Dump(value)
-            end
+            if isCollection and current ~= 0 then Ext.Dump(value) end
         end
     end)
 end

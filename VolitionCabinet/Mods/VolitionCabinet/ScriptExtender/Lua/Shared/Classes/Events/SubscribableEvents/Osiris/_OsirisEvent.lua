@@ -19,12 +19,12 @@ function VCOsirisEventBase:CreateParams(...)
 end
 
 ---@private
+-- bg3-lint: allow BG3-MOVABLE -- Shared subclasses register on the server only.
 function VCOsirisEventBase:RegisterEvent()
     if Ext.IsServer() then
+        -- bg3-lint: allow BG3-OSIRIS-BEFORE -- Handler only throws params to subscribers.
         Ext.Osiris.RegisterListener(self.OsirisEvent, self.OsirisArity, "before", function(...)
-            if self:HasCallback() then
-                self:Throw(self:CreateParams(...))
-            end
+            if self:HasCallback() then self:Throw(self:CreateParams(...)) end
         end)
     end
 end

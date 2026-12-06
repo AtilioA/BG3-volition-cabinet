@@ -61,15 +61,13 @@ end
 ---@param participantGuid Guid|nil
 ---@param payload table|nil
 function EventBurstInstance:Push(participantGuid, payload)
-    local normalizedGuid = participantGuid and VCHelpers.Format:Guid(participantGuid) or nil
+    local normalizedGuid = VCHelpers.Format:Guid(participantGuid)
     if normalizedGuid and normalizedGuid ~= "" and not self.pendingParticipantSet[normalizedGuid] then
         self.pendingParticipantSet[normalizedGuid] = true
         self.pendingParticipants[#self.pendingParticipants + 1] = normalizedGuid
     end
 
-    if payload ~= nil then
-        self.pendingPayloads[#self.pendingPayloads + 1] = payload
-    end
+    if payload ~= nil then self.pendingPayloads[#self.pendingPayloads + 1] = payload end
 
     self.pendingCount = self.pendingCount + 1
     self:ScheduleFlush()
@@ -92,9 +90,7 @@ function EventBurstInstance:FlushNow()
         self.timerId = nil
     end
 
-    if self.pendingCount == 0 then
-        return
-    end
+    if self.pendingCount == 0 then return end
 
     local batch = self:CreateBatch()
     self:ResetPending()

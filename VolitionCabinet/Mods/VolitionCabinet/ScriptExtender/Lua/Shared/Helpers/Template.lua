@@ -14,10 +14,17 @@ end
 --- Delete ALL entities whose templateID match the given template UUID.
 ---@param templateUUID string The UUID of the template to delete.
 ---@return void
+-- bg3-lint: allow BG3-MOVABLE -- Shared callers; no-ops on the client.
 function VCHelpers.Template:DeleteAllMatchingTemplates(templateUUID)
+    if not Ext.IsServer() then return end
     local entities = Ext.Entity.GetAllEntitiesWithComponent("ServerItem")
     for _, entity in pairs(entities) do
-        if entity and entity.ServerItem and entity.ServerItem.Template and entity.ServerItem.Template.Id == templateUUID then
+        if
+            entity
+            and entity.ServerItem
+            and entity.ServerItem.Template
+            and entity.ServerItem.Template.Id == templateUUID
+        then
             VCWarn(0, "Deleting entity: " .. entity.ServerItem.Template.Name)
             Osi.RequestDelete(entity.Uuid.EntityUuid)
         end
@@ -30,8 +37,17 @@ end
 function VCHelpers.Template:GetTemplatesByType(isVanilla)
     local function generateVanillaPatterns()
         local folderNames = { "Public", "Mods", "Shared", "SharedDev" }
-        local modNames = { "GustavX", "Gustav", "GustavDev", "Shared", "SharedDev", "Honour", "HonourX", "MainUI",
-        "ModBrowser" }
+        local modNames = {
+            "GustavX",
+            "Gustav",
+            "GustavDev",
+            "Shared",
+            "SharedDev",
+            "Honour",
+            "HonourX",
+            "MainUI",
+            "ModBrowser",
+        }
         local vanillaPatterns = {}
 
         for _, folder in ipairs(folderNames) do
@@ -47,9 +63,7 @@ function VCHelpers.Template:GetTemplatesByType(isVanilla)
         local vanillaPatterns = generateVanillaPatterns()
 
         for _, pattern in ipairs(vanillaPatterns) do
-            if string.find(filename, pattern) then
-                return true
-            end
+            if string.find(filename, pattern) then return true end
         end
         return false
     end
@@ -63,8 +77,9 @@ function VCHelpers.Template:GetTemplatesByType(isVanilla)
             table.insert(filteredTemplates, templateId)
         else
             local template = Ext.Template.GetTemplate(templateId)
-            VCWarn(1,
-                "Skipping template: " .. templateId .. " (probably " .. (isVanilla and "not vanilla" or "vanilla") .. ")")
+            local skipReason = "vanilla"
+            if isVanilla then skipReason = "not vanilla" end
+            VCWarn(1, "Skipping template: " .. templateId .. " (probably " .. skipReason .. ")")
         end
     end
     return filteredTemplates
@@ -93,11 +108,11 @@ function VCHelpers.Template:CreateTemplateNameToTemplateIDTable()
     local templates = Ext.Template.GetAllRootTemplates()
     local templateNameToUUID = {}
     for templateId, templateData in pairs(templates) do
-        if templateData.TemplateType == 'item' then
+        if templateData.TemplateType == "item" then
             templateNameToUUID[templateData.Name] = {
                 Id = templateId,
                 Stats = templateData.Stats,
-                Name = Ext.Loca.GetTranslatedString(templateData.DisplayName.Handle.Handle)
+                Name = Ext.Loca.GetTranslatedString(templateData.DisplayName.Handle.Handle),
             }
         end
     end
@@ -114,7 +129,7 @@ function VCHelpers.Template:IsCharacterTemplate(templateUuid)
     if not templateUuid or templateUuid == "" then return nil end
     local template = Ext.Template.GetTemplate(templateUuid)
     if not template then return nil end
-    return template.TemplateType == 'character'
+    return template.TemplateType == "character"
 end
 
 table.lazyLoad(VCHelpers.Template, "TemplateNameToUUID", function()

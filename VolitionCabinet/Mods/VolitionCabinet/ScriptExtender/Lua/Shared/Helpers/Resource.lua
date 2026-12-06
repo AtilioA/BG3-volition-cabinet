@@ -1,7 +1,7 @@
 ---@class HelperResource: Helper
 ---@field ActionResources table<string, Guid>
 VCHelpers.Resource = _Class:Create("HelperResource", Helper, {
-    ActionResources = {}
+    ActionResources = {},
 })
 
 -- Ext.Events.SessionLoaded:Subscribe(function()
@@ -11,12 +11,22 @@ VCHelpers.Resource = _Class:Create("HelperResource", Helper, {
 --     end
 -- end)
 
-
 ---@param object any
 ---@param resource "ActionPoint"|"BonusActionPoint"|"ReactionActionPoint"|"FocusSoulSpellCharge"|Guid|string Will accept resource guids or names
 ---@param amount "Max"|number
 ---@param subResourceId? integer Used for spell slot levels, etc.
 ---@param addTo? boolean Add to the current resource amount instead of overwriting
+---@param subRes table
+---@param amount "Max"|number
+---@param addTo boolean?
+local function setSubResourceAmount(subRes, amount, addTo)
+    local finalAmount = amount
+    if amount == "Max" then finalAmount = subRes.MaxAmount end
+    local newAmount = finalAmount
+    if addTo then newAmount = subRes.Amount + finalAmount end
+    subRes.Amount = Ext.Math.Clamp(newAmount, 0, subRes.MaxAmount)
+end
+
 function VCHelpers.Resource:SetActionResource(object, resource, amount, subResourceId, addTo)
     local entity = VCHelpers.Object:GetEntity(object)
     if entity ~= nil then
@@ -26,13 +36,7 @@ function VCHelpers.Resource:SetActionResource(object, resource, amount, subResou
             subResourceId = subResourceId or 0
             for _, subRes in pairs(entityRes) do
                 if subRes.ResourceUUID == res then
-                    local finalAmount = amount == "Max" and subRes.MaxAmount or amount
-                    if addTo then
-                        subRes.Amount = Ext.Math.Clamp(subRes.Amount + finalAmount, 0, subRes.MaxAmount)
-                    else
-                        subRes.Amount = Ext.Math.Clamp(finalAmount, 0, subRes.MaxAmount)
-                    end
-
+                    setSubResourceAmount(subRes, amount, addTo)
                     entity:Replicate("ActionResources")
                 end
             end
@@ -52,9 +56,7 @@ function VCHelpers.Resource:GetActionResource(object, resource, subResourceId)
         if entityRes ~= nil then
             subResourceId = subResourceId or 0
             for _, subRes in pairs(entityRes) do
-                if subRes.ResourceUUID == subResourceId then
-                    return subRes.Amount
-                end
+                if subRes.ResourceUUID == subResourceId then return subRes.Amount end
             end
         end
     end
@@ -70,14 +72,14 @@ function VCHelpers.Resource:IsSpellOnCooldown(entity, spellId)
     if not entity or not entity.SpellBookCooldowns then return false end
 
     local stat = Ext.Stats.Get(spellId)
-    local containerId = (stat and stat.SpellContainerID ~= nil and stat.SpellContainerID ~= "")
-        and stat.SpellContainerID or spellId
+    local containerId = spellId
+    if stat and stat.SpellContainerID ~= nil and stat.SpellContainerID ~= "" then
+        containerId = stat.SpellContainerID
+    end
 
     for _, cooldownData in pairs(entity.SpellBookCooldowns.Cooldowns) do
         local onCooldownId = cooldownData.SpellId.Prototype
-        if onCooldownId == spellId or onCooldownId == containerId then
-            return true
-        end
+        if onCooldownId == spellId or onCooldownId == containerId then return true end
     end
     return false
 end
@@ -91,9 +93,7 @@ end
 ---@return boolean
 function VCHelpers.Resource:HasResourcesForSpell(charGuid, spellId, getEntity, getResourceValue)
     local entity = getEntity(charGuid)
-    if self:IsSpellOnCooldown(entity, spellId) then
-        return false
-    end
+    if self:IsSpellOnCooldown(entity, spellId) then return false end
 
     local stats = Ext.Stats.Get(spellId)
     if not stats then return false end
@@ -150,18 +150,10 @@ end
 ---@param entity table  Entity for cooldown checking
 ---@param spellId string
 ---@return boolean
-function VCHelpers.Resource:TryDeductFromPool(pool, entity, spellId)
-    if self:IsSpellOnCooldown(entity, spellId) then
-        return false
-    end
-
-    local stats = Ext.Stats.Get(spellId)
-    if not stats then return false end
-
-    local costs = VCHelpers.SpellStats:ParseUseCosts(stats.UseCosts)
-    if #costs == 0 then return true end
-
-    -- Pre-check: verify all costs can be satisfied before mutating
+---@param pool table
+---@param costs table[]
+---@return table[]|nil deductions Nil when any cost cannot be satisfied.
+local function collectDeductions(pool, costs)
     local deductions = {}
     for _, cost in ipairs(costs) do
         if cost.resource == "SpellSlotsGroup" or cost.resource == "SpellSlot" then
@@ -179,15 +171,29 @@ function VCHelpers.Resource:TryDeductFromPool(pool, entity, spellId)
                     break
                 end
             end
-            if not found then return false end
-        elseif cost.resource == "ActionPoint" or cost.resource == "BonusActionPoint" then
+            if not found then return nil end
+        elseif cost.resource ~= "ActionPoint" and cost.resource ~= "BonusActionPoint" then
             -- Skip per-turn combat resources
-        else
             local current = pool[cost.resource] or 0
-            if current < cost.amount then return false end
+            if current < cost.amount then return nil end
             table.insert(deductions, { type = "resource", name = cost.resource, amount = cost.amount })
         end
     end
+    return deductions
+end
+
+function VCHelpers.Resource:TryDeductFromPool(pool, entity, spellId)
+    if self:IsSpellOnCooldown(entity, spellId) then return false end
+
+    local stats = Ext.Stats.Get(spellId)
+    if not stats then return false end
+
+    local costs = VCHelpers.SpellStats:ParseUseCosts(stats.UseCosts)
+    if #costs == 0 then return true end
+
+    -- Pre-check: verify all costs can be satisfied before mutating
+    local deductions = collectDeductions(pool, costs)
+    if deductions == nil then return false end
 
     -- Apply deductions
     for _, d in ipairs(deductions) do

@@ -30,8 +30,8 @@ function VCHelpers.Dice:RollUpgradingDice(diceAmount, faces, startingDieValue, e
     local total = 0
     local roll = 1
     while roll <= diceAmount do
-        local minDie = startingDieValue +
-        Ext.Math.Round((endingDieValue - startingDieValue) / (diceAmount - 1) * (roll - 1))
+        local minDie = startingDieValue
+            + Ext.Math.Round((endingDieValue - startingDieValue) / (diceAmount - 1) * (roll - 1))
         total = total + VCHelpers.Dice:Roll(1, faces, minDie)
         roll = roll + 1
     end

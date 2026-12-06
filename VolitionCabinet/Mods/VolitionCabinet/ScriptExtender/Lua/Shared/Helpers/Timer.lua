@@ -1,7 +1,7 @@
 ---@class HelperTimer: Helper
 ---@field RegisteredObjectTimers table<string, table<Guid, boolean>>
 VCHelpers.Timer = _Class:Create("HelperTimer", Helper, {
-    RegisteredObjectTimers = {}
+    RegisteredObjectTimers = {},
 })
 
 ---Use only for short durations since callback registration are lost on reload.
@@ -12,12 +12,10 @@ VCHelpers.Timer = _Class:Create("HelperTimer", Helper, {
 ---@param canRefreshTimer? boolean Whether the time should be refreshed if the timer is launched again before it finishes
 function VCHelpers.Timer:LaunchRealtimeObjectTimerOneShot(object, time, timer, callback, canRefreshTimer)
     local objectEntity = VCHelpers.Object:GetCharacter(object) or VCHelpers.Object:GetItem(object)
-    if objectEntity ~= nil then
+    if objectEntity ~= nil and Ext.IsServer() then
         local objectGuid = objectEntity.Uuid.EntityUuid
 
-        if canRefreshTimer then
-            Osi.RealtimeObjectTimerCancel(objectGuid, timer)
-        end
+        if canRefreshTimer then Osi.RealtimeObjectTimerCancel(objectGuid, timer) end
 
         Osi.RealtimeObjectTimerLaunch(objectGuid, timer, time)
 
@@ -42,12 +40,10 @@ end
 ---@param canRefreshTimer? boolean Whether the time should be refreshed if the timer is launched again before it finishes
 function VCHelpers.Timer:LaunchRealtimeObjectTimer(object, time, timer, canRefreshTimer)
     local objectEntity = VCHelpers.Object:GetCharacter(object) or VCHelpers.Object:GetItem(object)
-    if objectEntity ~= nil then
+    if objectEntity ~= nil and Ext.IsServer() then
         local objectGuid = objectEntity.Uuid.EntityUuid
 
-        if canRefreshTimer then
-            Osi.RealtimeObjectTimerCancel(objectGuid, timer)
-        end
+        if canRefreshTimer then Osi.RealtimeObjectTimerCancel(objectGuid, timer) end
 
         Osi.RealtimeObjectTimerLaunch(objectGuid, timer, time)
     end
@@ -57,9 +53,7 @@ end
 ---@param callback fun(object:Guid, entity:EntityHandle)
 function VCHelpers.Timer:RegisterRealtimeObjectTimerListener(timer, callback)
     Events.Osiris.ObjectTimerFinished:Subscribe(function(e)
-        if e.Timer == timer then
-            callback(e.ObjectGuid, e.Object)
-        end
+        if e.Timer == timer then callback(e.ObjectGuid, e.Object) end
     end)
 end
 
@@ -135,9 +129,7 @@ function VCHelpers.Timer:Debounce(timeInMs, func)
     return function(...)
         local args = { ... }
 
-        if timer then
-            Ext.Timer.Cancel(timer)
-        end
+        if timer then Ext.Timer.Cancel(timer) end
 
         timer = Ext.Timer.WaitFor(timeInMs, function()
             func(table.unpack(args))
@@ -151,29 +143,21 @@ end
 --- @param interval integer The interval to wait before calling the callback again.
 --- @param totalTime integer The total time to call the callback.
 function VCHelpers.Timer:CallWithInterval(callback, interval, totalTime)
-    if totalTime <= 0 then
-        return
-    end
+    if totalTime <= 0 then return end
 
     local elapsedTime = 0
 
     local function invokeCallback()
-        if elapsedTime >= totalTime then
-            return
-        end
+        if elapsedTime >= totalTime then return end
 
         local stop = callback()
         if stop == false then
             elapsedTime = elapsedTime + interval
-            if elapsedTime < totalTime then
-                Ext.Timer.WaitFor(interval, invokeCallback)
-            end
+            if elapsedTime < totalTime then Ext.Timer.WaitFor(interval, invokeCallback) end
         end
     end
 
-    if interval > totalTime then
-        interval = totalTime
-    end
+    if interval > totalTime then interval = totalTime end
 
     invokeCallback()
 end
@@ -184,13 +168,9 @@ end
 --- @param conditionCallback function A function that returns true to stop further execution of the main callback.
 function VCHelpers.Timer:ExecuteWithIntervalUntilCondition(mainCallback, intervalMs, conditionCallback)
     local function attemptCallbackExecution()
-        if conditionCallback() then
-            return
-        end
+        if conditionCallback() then return end
 
-        if mainCallback() then
-            return
-        end
+        if mainCallback() then return end
 
         Ext.Timer.WaitFor(intervalMs, attemptCallbackExecution)
     end

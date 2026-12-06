@@ -10,9 +10,7 @@ function VCHelpers.Status:RemoveStatus(entity, statusId, onlyFirstInstance)
         for _, status in ipairs(entityObj.StatusManager.Statuses) do
             if status.StatusId == statusId then
                 status.RequestDelete = true
-                if onlyFirstInstance then
-                    break
-                end
+                if onlyFirstInstance then break end
             end
         end
     end
@@ -26,9 +24,7 @@ function VCHelpers.Status:RemoveStatusWithOwner(target, status, statusCause)
     if entityObj ~= nil then
         local causeGuid = VCHelpers.Format:Guid(statusCause)
         for _, statusObj in pairs(entityObj.StatusManager.Statuses) do
-            if statusObj.StatusId == status and statusObj.CauseGUID == causeGuid then
-                statusObj.RequestDelete = true
-            end
+            if statusObj.StatusId == status and statusObj.CauseGUID == causeGuid then statusObj.RequestDelete = true end
         end
     end
 end
@@ -40,9 +36,7 @@ function VCHelpers.Status:RemoveAllStatusesWithOwner(target, statusCause)
     if entityObj ~= nil then
         local causeGuid = VCHelpers.Format:Guid(statusCause)
         for _, statusObj in pairs(entityObj.StatusManager.Statuses) do
-            if statusObj.CauseGUID == causeGuid then
-                statusObj.RequestDelete = true
-            end
+            if statusObj.CauseGUID == causeGuid then statusObj.RequestDelete = true end
         end
     end
 end
@@ -54,9 +48,7 @@ function VCHelpers.Status:GetStatus(entity, statusId)
     local esvObj = VCHelpers.Object:GetObject(entity)
     if esvObj ~= nil then
         for _, esvStatus in pairs(esvObj.StatusManager.Statuses) do
-            if esvStatus.StatusId == statusId then
-                return esvStatus
-            end
+            if esvStatus.StatusId == statusId then return esvStatus end
         end
     end
 end
@@ -65,9 +57,7 @@ end
 ---@return EsvStatus[]|nil
 function VCHelpers.Status:GetStatuses(object)
     local esvObj = VCHelpers.Object:GetObject(object)
-    if esvObj ~= nil then
-        return esvObj.StatusManager.Statuses
-    end
+    if esvObj ~= nil then return esvObj.StatusManager.Statuses end
 end
 
 ---@param entity any
@@ -77,9 +67,7 @@ function VCHelpers.Status:GetStatusStackId(entity, stackId)
     local esvObj = VCHelpers.Object:GetObject(entity)
     if esvObj ~= nil then
         for _, esvStatus in pairs(esvObj.StatusManager.Statuses) do
-            if esvStatus.StackId == stackId then
-                return esvStatus
-            end
+            if esvStatus.StackId == stackId then return esvStatus end
         end
     end
 end

@@ -32,18 +32,17 @@ function Events.Custom.GameStarted:CreateParams()
         end
     end
 
-    return VCParams.GameStarted:New {
+    return VCParams.GameStarted:New({
         Levels = levels,
-        IsEditorLevel = isEditorLevel
-    }
+        IsEditorLevel = isEditorLevel,
+    })
 end
 
 if Ext.IsServer() then
     function Events.Custom.GameStarted:RegisterEvent()
+        -- bg3-lint: allow BG3-OSIRIS-BEFORE -- Server branch only throws params to subscribers.
         Ext.Osiris.RegisterListener("LevelGameplayStarted", 2, "before", function()
-            if self:HasCallback() then
-                self:Throw(self:CreateParams())
-            end
+            if self:HasCallback() then self:Throw(self:CreateParams()) end
         end)
     end
 else

@@ -9,13 +9,16 @@ function VCHelpers.Teleporting:IsCharacterInDialogue(character)
 
     local success, inDialogue = xpcall(function()
         local entity = Ext.Entity.Get(character)
-        return entity and entity.ServerCharacter and entity.ServerCharacter.Flags.InDialog or false
+        local result = false
+        if entity and entity.ServerCharacter then result = entity.ServerCharacter.Flags.InDialog end
+        return result
     end, function(err)
         VCWarn(1, "Error checking if character is in dialogue: " .. tostring(err))
         return false
     end)
 
-    return success and inDialogue or false
+    if success and inDialogue then return true end
+    return false
 end
 
 --- Checks if a character can be teleported based on game state
@@ -32,30 +35,30 @@ function VCHelpers.Teleporting:CanCharacterTeleport(character, settings)
     local checkRestricted = settings.IgnoreRestricted ~= false
 
     -- Check if character is in dialogue
-    if checkDialogue and self:IsCharacterInDialogue(character) then
-        return false, "Character is in dialogue"
-    end
+    if checkDialogue and self:IsCharacterInDialogue(character) then return false, "Character is in dialogue" end
 
     -- Check fast travel and movement restrictions
+    -- bg3-lint: allow BG3-MOVABLE -- Only called by the shared CanCharacterTeleport check.
     local function isRestricted()
-        return next(Osi.DB_InDangerZone:Get(character, nil)) ~= nil or
-            next(Osi.DB_FastTravelBlock_BlockedZone_StatusSet:Get(character)) ~= nil or
-            next(Osi.DB_FastTravelBlock_CantMove_StatusSet:Get(character)) ~= nil or
-            next(Osi.DB_FastTravelBlock_Arrested_StatusSet:Get(character)) ~= nil or
-            next(Osi.DB_FastTravelBlock_CampNightMode_StatusSet:Get(character)) ~= nil or
-            next(Osi.DB_FastTravelBlock_FugitiveInPrison_StatusSet:Get(character, nil)) ~= nil
+        if not Ext.IsServer() then return false end
+        return next(Osi.DB_InDangerZone:Get(character, nil)) ~= nil
+            or next(Osi.DB_FastTravelBlock_BlockedZone_StatusSet:Get(character)) ~= nil
+            or next(Osi.DB_FastTravelBlock_CantMove_StatusSet:Get(character)) ~= nil
+            or next(Osi.DB_FastTravelBlock_Arrested_StatusSet:Get(character)) ~= nil
+            or next(Osi.DB_FastTravelBlock_CampNightMode_StatusSet:Get(character)) ~= nil
+            or next(Osi.DB_FastTravelBlock_FugitiveInPrison_StatusSet:Get(character, nil)) ~= nil
     end
 
     if checkRestricted then
         local success, restricted = xpcall(isRestricted, function(err)
-            VCWarn(1,
-                "Error checking teleport restrictions for character " .. tostring(character) .. ": " .. tostring(err))
+            VCWarn(
+                1,
+                "Error checking teleport restrictions for character " .. tostring(character) .. ": " .. tostring(err)
+            )
             return false
         end)
 
-        if success and restricted then
-            return false, "Teleport restricted by game state"
-        end
+        if success and restricted then return false, "Teleport restricted by game state" end
     end
 
     return true
@@ -69,11 +72,13 @@ end
 ---@param z number
 ---@param vfx GUIDSTRING | nil The VFX to play when teleporting the character.
 ---@param settings table | nil Settings for the teleport check.
+-- bg3-lint: allow BG3-TOO-MANY-PARAMS -- Public teleport signature with trailing optional settings.
 function VCHelpers.Teleporting:TeleportToPosition(character, x, y, z, vfx, settings)
     if not character or not x or not y or not z then
         VCWarn(0, "VCHelpers.Teleporting:TeleportToPosition() - Invalid parameters provided.")
         return
     end
+    if not Ext.IsServer() then return end
 
     local canTeleport, reason = self:CanCharacterTeleport(character, settings)
     if not canTeleport then
@@ -108,15 +113,16 @@ end
 ---@param vfx GUIDSTRING | nil The VFX to play when teleporting the characters.
 ---@param settings table | nil Settings for the teleport check.
 function VCHelpers.Teleporting:TeleportCharactersToCharacter(targetCharacter, charactersToTeleport, vfx, settings)
-    if not targetCharacter or #charactersToTeleport == 0 then
-        return
-    end
+    if not targetCharacter or #charactersToTeleport == 0 then return end
+    if not Ext.IsServer() then return end
 
     -- Check if target character can be teleported to
     local canTeleport, reason = self:CanCharacterTeleport(targetCharacter, settings)
     if not canTeleport then
-        VCDebug(1,
-            "Skipping teleport to character " .. tostring(targetCharacter) .. ": " .. (reason or "Unknown reason"))
+        VCDebug(
+            1,
+            "Skipping teleport to character " .. tostring(targetCharacter) .. ": " .. (reason or "Unknown reason")
+        )
         return
     end
 

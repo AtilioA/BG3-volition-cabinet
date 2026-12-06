@@ -17,9 +17,7 @@ function VCHelpers.Loca:GetDisplayName(object)
     local name
 
     local entity = object
-    if type(object) == 'string' then
-        entity = VCHelpers.Object:GetEntity(object)
-    end
+    if type(object) == "string" then entity = VCHelpers.Object:GetEntity(object) end
 
     if entity ~= nil then
         if entity.DisplayName ~= nil then
@@ -27,8 +25,9 @@ function VCHelpers.Loca:GetDisplayName(object)
             if name == nil then
                 name = entity.DisplayName.Name
                 if (name == "" or name == nil) and self.IsServer then
-                    name = Ext.Loca.GetTranslatedString(Ext.Template.GetTemplate(entity.OriginalTemplate
-                        .OriginalTemplate).DisplayName.Handle.Handle)
+                    name = Ext.Loca.GetTranslatedString(
+                        Ext.Template.GetTemplate(entity.OriginalTemplate.OriginalTemplate).DisplayName.Handle.Handle
+                    )
                 end
             end
         end
@@ -61,8 +60,9 @@ function VCHelpers.Loca:GetTitleName(object)
         if entity.DisplayName ~= nil then
             name = Ext.Loca.GetTranslatedString(entity.DisplayName.UnknownKey.Handle.Handle)
             if name == "" or name == nil and self.IsServer then
-                name = Ext.Loca.GetTranslatedString(Ext.Template.GetTemplate(entity.OriginalTemplate.OriginalTemplate)
-                    .Title.Handle.Handle)
+                name = Ext.Loca.GetTranslatedString(
+                    Ext.Template.GetTemplate(entity.OriginalTemplate.OriginalTemplate).Title.Handle.Handle
+                )
             end
         end
     end
@@ -112,16 +112,15 @@ function VCHelpers.Loca:InterpolateLocalizedMessage(handle, ...)
     -- Gather all dynamic content values passed as varargs.
     local args = { ... }
     -- Extract optional settings from the last argument if it's a table.
-    local settings = type(args[#args]) == "table" and table.remove(args) or {}
+    local settings = {}
+    if type(args[#args]) == "table" then settings = table.remove(args) end
 
     for i, value in ipairs(args) do
         local safeValue = VCHelpers.String:EscapeReplacement(tostring(value))
         updatedMessage = updatedMessage:gsub("%[" .. i .. "%]", safeValue)
     end
 
-    if settings.updateHandle then
-        Ext.Loca.UpdateTranslatedString(handle, updatedMessage)
-    end
+    if settings.updateHandle then Ext.Loca.UpdateTranslatedString(handle, updatedMessage) end
 
     return VCHelpers.String:ReplaceBrWithNewlines(updatedMessage)
 end

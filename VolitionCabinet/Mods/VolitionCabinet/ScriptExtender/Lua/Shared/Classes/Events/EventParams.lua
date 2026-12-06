@@ -6,7 +6,7 @@ VCParams = _Class:Create("VCParams")
 ---@field private ShouldUnsubscribe boolean
 VCEventParamsBase = _Class:Create("VCEventParams", nil, {
     ShouldStopPropagation = false,
-    ShouldUnsubscribe = false
+    ShouldUnsubscribe = false,
 })
 
 ---Creates a new class with a given name

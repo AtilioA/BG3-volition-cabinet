@@ -3,7 +3,7 @@ Events = {
     Entity = {},
     Extender = {},
     Osiris = {},
-    Custom = {}
+    Custom = {},
 }
 
 ---@class VCEvent: MetaClass
@@ -26,16 +26,16 @@ end
 
 ---@private
 function VCEvent:SortCallbacks()
-    table.sort(self.Callbacks, function(a, b) return a.ExtraParams.Priority > b.ExtraParams.Priority end)
+    table.sort(self.Callbacks, function(a, b)
+        return a.ExtraParams.Priority > b.ExtraParams.Priority
+    end)
 end
 
 ---@private
 ---@return number
 function VCEvent:GetNewHandlerID()
     local handlerID = 1
-    if #self.Callbacks > 0 then
-        handlerID = self.Callbacks[#self.Callbacks].HandlerID + 1
-    end
+    if #self.Callbacks > 0 then handlerID = self.Callbacks[#self.Callbacks].HandlerID + 1 end
     return handlerID
 end
 
@@ -52,11 +52,11 @@ function VCEvent:Subscribe(fn, extraParams)
         self.IsRegistered = true
     end
 
-    local callback = VCEventCallback:New {
+    local callback = VCEventCallback:New({
         Callback = fn,
         HandlerID = self:GetNewHandlerID(),
         ExtraParams = VCEventExtraParams:New(extraParams),
-    }
+    })
     callback.Event = self
     table.insert(self.Callbacks, callback)
     self:SortCallbacks()

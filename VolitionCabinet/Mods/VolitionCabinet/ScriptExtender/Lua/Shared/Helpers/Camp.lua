@@ -23,9 +23,12 @@ end
 
 --- Gets the local UUID of the camp chest template for Player 1.
 ---@return Guid|nil
+-- bg3-lint: allow BG3-MOVABLE -- Shared callers; returns nil on the client.
 function VCHelpers.Camp:GetChestTemplateUUID()
+    if not Ext.IsServer() then return nil end
     local result = Osi.DB_Camp_UserCampChest:Get(nil, nil)
-    local chestName = result and result[1] and result[1][2] or nil
+    local chestName = nil
+    if result and result[1] then chestName = result[1][2] end
 
     -- I don't know if I can just return 'and tostring(result[1][2])', so I'm doing it in two more steps.
     if chestName then
@@ -41,15 +44,14 @@ function VCHelpers.Camp:GetAllActiveCampChestsUUIDs()
     ---@type table<number, string>
     local campChestUUIDs = {}
 
+    if not Ext.IsServer() then return campChestUUIDs end
     local campChests = Osi.DB_Camp_UserCampChest:Get(nil, nil)
     if campChests then
         for _, chestInfo in ipairs(campChests) do
             -- _D(chestInfo)
             local playerID = chestInfo[1]
             local chestUUID = chestInfo[2]
-            if playerID and chestUUID then
-                campChestUUIDs[tostring(playerID)] = chestUUID
-            end
+            if playerID and chestUUID then campChestUUIDs[tostring(playerID)] = chestUUID end
         end
     end
 
@@ -104,5 +106,6 @@ end
 
 --- Gets all characters in camp
 function VCHelpers.Camp:GetAllCharactersInCamp()
+    if not Ext.IsServer() then return {} end
     return Osi.DB_InCamp:Get(nil)
 end
