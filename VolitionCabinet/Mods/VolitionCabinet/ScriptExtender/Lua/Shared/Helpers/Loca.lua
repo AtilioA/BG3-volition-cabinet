@@ -98,7 +98,9 @@ function VCHelpers.Loca:UpdateLocalizedMessage(handle, dynamicContent)
 
     -- NOTE: it's best to call this on client, as it will update the message for all clients. This is shared code however, so it depends on where it's being called.
     -- Update the translated string with the new content, altering it during runtime. Any GetTranslatedString calls will now return this updated message.
-    Ext.Loca.UpdateTranslatedString(handle, updatedMessage)
+    if Ext.Loca.GetTranslatedString(handle) ~= updatedMessage then
+        Ext.Loca.UpdateTranslatedString(handle, updatedMessage)
+    end
     return Ext.Loca.GetTranslatedString(handle)
 end
 
@@ -120,7 +122,9 @@ function VCHelpers.Loca:InterpolateLocalizedMessage(handle, ...)
         updatedMessage = updatedMessage:gsub("%[" .. i .. "%]", safeValue)
     end
 
-    if settings.updateHandle then Ext.Loca.UpdateTranslatedString(handle, updatedMessage) end
+    if settings.updateHandle and Ext.Loca.GetTranslatedString(handle) ~= updatedMessage then
+        Ext.Loca.UpdateTranslatedString(handle, updatedMessage)
+    end
 
     return VCHelpers.String:ReplaceBrWithNewlines(updatedMessage)
 end
