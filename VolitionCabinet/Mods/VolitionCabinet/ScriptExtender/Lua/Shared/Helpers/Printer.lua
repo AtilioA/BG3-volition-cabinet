@@ -1,3 +1,6 @@
+local machine = "C"
+if Ext.IsServer() then machine = "S" end
+
 ---@class VolitionCabinetPrinter: MetaClass
 ---@field Authorship string
 ---@field Prefix string
@@ -12,14 +15,6 @@
 ---@field BackgroundColor vec3
 ---@field ApplyColor boolean
 ---@field DebugLevel integer
-local machine = "C"
-if Ext.IsServer() then machine = "S" end
-
-local function getDebugLevelValue(debugLevel)
-    if debugLevel then return tonumber(debugLevel) or 0 end
-    return 0
-end
-
 VolitionCabinetPrinter = _Class:Create("VolitionCabinetPrinter", nil, {
     Authorship = "Volitio's",
     Prefix = "VolitionCabinetPrinter",
@@ -36,12 +31,42 @@ VolitionCabinetPrinter = _Class:Create("VolitionCabinetPrinter", nil, {
     DebugLevel = 0,
 })
 
+---@class PrinterChannel
+---@field tag? string
+---@field leveled? boolean
+---@field timed? boolean
+---@field ansi string
+---@field sink fun(...: any)
+
+-- Per-channel header tag, ANSI color (on the default background), and output sink.
+-- `leveled` appends the call level to the tag; `timed` adds a monotonic timestamp.
+---@type table<string, PrinterChannel>
+local CHANNELS = {
+    print = { ansi = "\27[38;2;0;255;255;48;2;12;12;12m", sink = Ext.Utils.Print },
+    test = {
+        tag = "TEST-",
+        leveled = true,
+        timed = true,
+        ansi = "\27[38;2;100;200;150;48;2;12;12;12m",
+        sink = Ext.Utils.Print,
+    },
+    debug = {
+        tag = "DEBUG-",
+        leveled = true,
+        timed = true,
+        ansi = "\27[38;2;200;200;0;48;2;12;12;12m",
+        sink = Ext.Utils.Print,
+    },
+    warn = { tag = "WARN", ansi = "\27[38;2;200;100;50;48;2;12;12;12m", sink = Ext.Utils.PrintWarning },
+    error = { tag = "ERROR", ansi = "\27[38;2;255;38;38;48;2;12;12;12m", sink = Ext.Utils.PrintError },
+    dump = { tag = "DUMP", ansi = "\27[38;2;190;150;225;48;2;12;12;12m", sink = Ext.Utils.Print },
+}
+
 ---@param r integer 0-255
 ---@param g integer 0-255
 ---@param b integer 0-255
 function VolitionCabinetPrinter:SetFontColor(r, g, b)
     self.FontColor = { r or 0, g or 0, b or 0 }
-    --self:Print("Changed Font Color to %s %s %s", r, g, b)
 end
 
 ---@param r integer 0-255
@@ -49,7 +74,6 @@ end
 ---@param b integer 0-255
 function VolitionCabinetPrinter:SetBackgroundColor(r, g, b)
     self.BackgroundColor = { r or 0, g or 0, b or 0 }
-    --self:Print("Changed Background Color to %s %s %s", r, g, b)
 end
 
 ---@param text string
@@ -67,158 +91,166 @@ function VolitionCabinetPrinter:ToggleApplyColor()
     self:Print(0, "Applying Color: %s", self.ApplyColor)
 end
 
----@vararg any
+--- Use this to guard expensive log arguments or hoist the check out of a loop.
+---@param level? integer
+---@return boolean
+function VolitionCabinetPrinter:IsEnabled(level)
+    return (level or 0) <= self.DebugLevel
+end
+
+---@param ... any
+---@return string
+local function render(...)
+    local n = select("#", ...)
+    if n == 0 then return "" end
+    if n == 1 then return tostring((...)) end
+    return string.format(...)
+end
+
+---@param self VolitionCabinetPrinter
+---@param channel PrinterChannel
+---@param level? integer
+---@return string
+local function header(self, channel, level)
+    local h = "[" .. self.Prefix .. "]"
+    if channel.leveled then
+        h = h .. "[" .. channel.tag .. tostring(level) .. "]"
+    elseif channel.tag then
+        h = h .. "[" .. channel.tag .. "]"
+    elseif self.DebugLevel > 0 then
+        h = h .. "[D" .. tostring(level) .. "]"
+    end
+    if channel.timed then h = h .. "[" .. VCHelpers.Format:MonotonicTimeToString() .. "]" end
+    h = h .. ": "
+    if not self.ApplyColor then return h end
+    -- An instance that set its own colors keeps them.
+    if rawget(self, "FontColor") ~= nil or rawget(self, "BackgroundColor") ~= nil then
+        return VolitionCabinetPrinter.Colorize(self, h)
+    end
+    return channel.ansi .. h
+end
+
+---@param self VolitionCabinetPrinter
+---@param channel PrinterChannel
+---@param level? integer
+---@param ... any
+local function emit(self, channel, level, ...)
+    channel.sink(header(self, channel, level) .. render(...))
+end
+
+---@param debugLevel? integer
+---@param ... any
 function VolitionCabinetPrinter:Print(debugLevel, ...)
-    if self.DebugLevel >= getDebugLevelValue(debugLevel) then
-        local s
-        if self.DebugLevel > 0 then
-            s = string.format("[%s][D%s]: ", self.Prefix, debugLevel)
-        else
-            s = string.format("[%s]: ", self.Prefix)
-        end
-
-        if self.ApplyColor then s = self:Colorize(s) end
-
-        local f
-        if #{ ... } <= 1 then
-            f = tostring(...)
-        else
-            f = string.format(...)
-        end
-
-        Ext.Utils.Print(s .. f)
-    end
+    if (debugLevel or 0) > self.DebugLevel then return end
+    emit(self, CHANNELS.print, debugLevel, ...)
 end
 
+---@param debugLevel? integer
+---@param ... any
 function VolitionCabinetPrinter:PrintTest(debugLevel, ...)
-    if self.DebugLevel >= getDebugLevelValue(debugLevel) then
-        local s = string.format(
-            "[%s][%s%s][%s]: ",
-            self.Prefix,
-            "TEST-",
-            debugLevel,
-            VCHelpers.Format:MonotonicTimeToString()
-        )
-
-        if self.ApplyColor then s = self:Colorize(s) end
-
-        local f
-        if #{ ... } <= 1 then
-            f = tostring(...)
-        else
-            f = string.format(...)
-        end
-
-        Ext.Utils.Print(s .. f)
-    end
+    if (debugLevel or 0) > self.DebugLevel then return end
+    emit(self, CHANNELS.test, debugLevel, ...)
 end
 
+---@param debugLevel? integer
+---@param ... any
 function VolitionCabinetPrinter:PrintWarning(debugLevel, ...)
-    if self.DebugLevel >= getDebugLevelValue(debugLevel) then
-        local s = string.format("[%s][%s]: ", self.Prefix, "WARN")
-
-        if self.ApplyColor then s = self:Colorize(s) end
-
-        local f
-        if #{ ... } <= 1 then
-            f = tostring(...)
-        else
-            f = string.format(...)
-        end
-
-        Ext.Utils.PrintWarning(s .. f)
-    end
+    if (debugLevel or 0) > self.DebugLevel then return end
+    emit(self, CHANNELS.warn, debugLevel, ...)
 end
 
+---@param debugLevel? integer
+---@param ... any
+function VolitionCabinetPrinter:PrintError(debugLevel, ...)
+    if (debugLevel or 0) > self.DebugLevel then return end
+    emit(self, CHANNELS.error, debugLevel, ...)
+end
+
+---@param debugLevel? integer
+---@param ... any
 function VolitionCabinetPrinter:PrintDebug(debugLevel, ...)
-    if self.DebugLevel >= getDebugLevelValue(debugLevel) then
-        local s = string.format(
-            "[%s][%s%s][%s]: ",
-            self.Prefix,
-            "DEBUG-",
-            debugLevel,
-            VCHelpers.Format:MonotonicTimeToString()
-        )
-
-        if self.ApplyColor then s = self:Colorize(s) end
-
-        local f
-        if #{ ... } <= 1 then
-            f = tostring(...)
-        else
-            f = string.format(...)
-        end
-
-        Ext.Utils.Print(s .. f)
-    end
+    if (debugLevel or 0) > self.DebugLevel then return end
+    emit(self, CHANNELS.debug, debugLevel, ...)
 end
 
-function VolitionCabinetPrinter:Dump(info, useOptions, includeTime)
-    if self.DebugLevel > 0 then
-        s = string.format("[%s][%s]: ", self.Prefix, "DUMP")
-
-        if self.ApplyColor then s = self:Colorize(s) end
-
-        if includeTime == true then s = string.format("%s[%s]: ", s, VCHelpers.Format:MonotonicTimeToString()) end
-
-        s = s .. " "
-
-        local infoString
-        if useOptions == true then
-            infoString = Ext.Json.Stringify(info, {
-                Beautify = self.Beautify,
-                StringifyInternalTypes = self.StringifyInternalTypes,
-                IterateUserdata = self.IterateUserdata,
-                AvoidRecursion = self.AvoidRecursion,
-                LimitArrayElements = self.LimitArrayElements,
-                LimitDepth = self.LimitDepth,
-            })
-        else
-            infoString = Ext.DumpExport(info)
-        end
-        Ext.Utils.Print(s, infoString)
+--- Accepts `Dump(info, useOptions?, includeTime?)` (level 1) or `Dump(level, info, useOptions?, includeTime?)`.
+function VolitionCabinetPrinter:Dump(...)
+    local level, info, useOptions, includeTime = 1, ...
+    if type(info) == "number" and select("#", ...) > 1 then
+        level, info, useOptions, includeTime = ...
     end
+    if level > self.DebugLevel then return end
+
+    local s = header(self, CHANNELS.dump, level)
+    if includeTime == true then s = string.format("%s[%s]: ", s, VCHelpers.Format:MonotonicTimeToString()) end
+    s = s .. " "
+
+    local infoString
+    if useOptions == true then
+        infoString = Ext.Json.Stringify(info, {
+            Beautify = self.Beautify,
+            StringifyInternalTypes = self.StringifyInternalTypes,
+            IterateUserdata = self.IterateUserdata,
+            AvoidRecursion = self.AvoidRecursion,
+            LimitArrayElements = self.LimitArrayElements,
+            LimitDepth = self.LimitDepth,
+        })
+    else
+        infoString = Ext.DumpExport(info)
+    end
+    Ext.Utils.Print(s, infoString)
 end
 
----@param array FlashArray
----@param arrayName? string
-function VolitionCabinetPrinter:DumpArray(array, arrayName)
-    if self.DebugLevel > 0 then
-        local name = arrayName or "array"
-        for i = 1, #array do
-            self:Print(0, "%s[%s]: %s", name, i, array[i])
-        end
+--- Accepts `DumpArray(array, arrayName?)` (level 1) or `DumpArray(level, array, arrayName?)`.
+function VolitionCabinetPrinter:DumpArray(...)
+    local level, array, arrayName = 1, ...
+    if type(array) == "number" then
+        level, array, arrayName = ...
+    end
+    if level > self.DebugLevel then return end
+
+    local name = arrayName or "array"
+    for i = 1, #array do
+        emit(self, CHANNELS.print, 0, "%s[%s]: %s", name, i, array[i])
     end
 end
 
 --- VC printers
 
-VCPrinter = VolitionCabinetPrinter:New({ Prefix = "VolitionCabinet", ApplyColor = true })
+VCPrinter = VolitionCabinetPrinter:New({ Prefix = "VolitionCabinet", ApplyColor = true, DebugLevel = 0 })
+
+--- Prints on the shared VolitionCabinet printer.
+---@param ... any
 function VCPrint(...)
-    VCPrinter:SetFontColor(0, 255, 255)
     VCPrinter:Print(...)
 end
 
+--- Prints a timestamped test line.
+---@param ... any
 function VCTest(...)
-    VCPrinter:SetFontColor(100, 200, 150)
     VCPrinter:PrintTest(...)
 end
 
+--- Prints a timestamped debug line.
+---@param ... any
 function VCDebug(...)
-    VCPrinter:SetFontColor(200, 200, 0)
     VCPrinter:PrintDebug(...)
 end
 
+--- Prints a warning.
+---@param ... any
 function VCWarn(...)
-    VCPrinter:SetFontColor(200, 100, 50)
     VCPrinter:PrintWarning(...)
 end
 
+--- Dumps a value: `VCDump(info, ...)` at level 1 or `VCDump(level, info, ...)`.
+---@param ... any
 function VCDump(...)
-    VCPrinter:SetFontColor(190, 150, 225)
     VCPrinter:Dump(...)
 end
 
+--- Prints each array element: `VCDumpArray(array, name?)` at level 1 or `VCDumpArray(level, array, name?)`.
+---@param ... any
 function VCDumpArray(...)
     VCPrinter:DumpArray(...)
 end
