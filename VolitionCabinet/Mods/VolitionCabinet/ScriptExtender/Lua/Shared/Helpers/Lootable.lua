@@ -6,46 +6,44 @@
 VCHelpers.Lootable = _Class:Create("HelperLootable", Helper)
 
 --- Checks if the given object is a corpse.
---- @param object integer
---- @return boolean
+---@param object GUIDSTRING|EntityHandle
+---@return boolean
+-- bg3-lint: allow BG3-MOVABLE -- Shared callers; returns false on the client.
 function VCHelpers.Lootable:IsCorpse(object)
-    local inventory = VCHelpers.Inventory:GetInventory(object, true, true)
-    local isDead = false
-    if Ext.IsServer() then isDead = Osi.IsDead(object) == 1 end
-    return inventory ~= nil and isDead
+    if not Ext.IsServer() then return false end
+    if Osi.IsDead(object) ~= 1 then return false end
+    return VCHelpers.Inventory:GetInventory(object, true, true) ~= nil
 end
 
 ---Checks if the given object is knocked out.
----@param object integer
+---@param object GUIDSTRING|EntityHandle
 ---@return boolean
 function VCHelpers.Lootable:IsKnockedOut(object)
     local objectEntityComponents = Ext.Entity.Get(object)
-    return objectEntityComponents
-        and objectEntityComponents.CanBeLooted
+    return objectEntityComponents ~= nil
+        and objectEntityComponents.CanBeLooted ~= nil
         and objectEntityComponents.CanBeLooted.Flags ~= 0
 end
 
 ---Checks if the given object is a buried chest.
----@param object integer
+---@param object GUIDSTRING|EntityHandle
 ---@return boolean
 function VCHelpers.Lootable:IsBuriedChest(object)
     local objectEntity = Ext.Entity.Get(object)
     if objectEntity and objectEntity.ServerItem and objectEntity.ServerItem.Template then
         local TemplateName = objectEntity.ServerItem.Template.Name
-        return string.find(TemplateName, "BuriedChest") ~= nil
+        return string.find(TemplateName, "BuriedChest", 1, true) ~= nil
     end
     return false
 end
 
 ---Checks if the given object is lootable.
----@param object integer
+---@param object GUIDSTRING|EntityHandle
 ---@return boolean
 function VCHelpers.Lootable:IsLootable(object)
-    local isContainer = false
-    if Ext.IsServer() then isContainer = Osi.IsContainer(object) == 1 end
-    local isCorpse = VCHelpers.Lootable:IsCorpse(object)
-    local isKnockedOut = VCHelpers.Lootable:IsKnockedOut(object)
-    local isBuriedChest = VCHelpers.Lootable:IsBuriedChest(object)
+    local isLootable = (Ext.IsServer() and Osi.IsContainer(object) == 1)
+        or VCHelpers.Lootable:IsCorpse(object)
+        or VCHelpers.Lootable:IsKnockedOut(object)
 
-    return (isContainer or isCorpse or isKnockedOut) and not isBuriedChest
+    return isLootable and not VCHelpers.Lootable:IsBuriedChest(object)
 end

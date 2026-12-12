@@ -201,15 +201,6 @@ local function getEntityPosition(entity)
     return nil
 end
 
----@param sourceEntity EntityHandle?
----@param source EntityHandle|Guid|vec3
----@return vec3?
-local function resolveSourcePosition(sourceEntity, source)
-    local pos = getEntityPosition(sourceEntity)
-    if pos ~= nil then return pos end
-    return source
-end
-
 ---@param entity EntityHandle?
 ---@return Guid|nil
 local function getEntityGuid(entity)
@@ -222,6 +213,15 @@ end
 local function getServerItemTemplateId(entity)
     if entity.ServerItem and entity.ServerItem.Template then return entity.ServerItem.Template.Id end
     return nil
+end
+
+---@param sourceEntity EntityHandle?
+---@param source EntityHandle|Guid|vec3
+---@return vec3?
+local function resolveSourcePosition(sourceEntity, source)
+    if sourceEntity ~= nil then return getEntityPosition(sourceEntity) end
+    if type(source) == "string" or type(source) == "number" then return nil end
+    return source
 end
 
 --Returns a distance-sorted array of characters nearby a position or object
@@ -239,11 +239,12 @@ function VCHelpers.Object:GetNearbyCharacters(source, radius, ignoreHeight)
     local results = {}
 
     for _, entity in ipairs(nearbyEntities) do
-        if entity then
-            local distance = VCHelpers.Grid:GetDistance(pos, entity.Transform.Transform.Translate, ignoreHeight)
+        local entityPos = getEntityPosition(entity)
+        if entityPos then
+            local distance = VCHelpers.Grid:GetDistance(pos, entityPos, ignoreHeight)
             table.insert(results, {
                 Entity = entity,
-                Guid = entity.Uuid.EntityUuid,
+                Guid = getEntityGuid(entity),
                 Distance = distance,
                 Name = VCHelpers.Loca:GetDisplayName(entity),
             })
@@ -305,15 +306,16 @@ function VCHelpers.Object:GetNearbyItems(source, radius, ignoreHeight, includeIn
     local results = {}
 
     for _, entity in ipairs(nearbyEntities) do
-        if entity then
+        local entityPos = getEntityPosition(entity)
+        if entityPos then
             if includeInSourceInventory or not VCHelpers.Inventory:ItemIsInInventory(entity, sourceEntity) then
-                local distance = VCHelpers.Grid:GetDistance(pos, entity.Transform.Transform.Translate, ignoreHeight)
+                local distance = VCHelpers.Grid:GetDistance(pos, entityPos, ignoreHeight)
                 table.insert(results, {
                     Entity = entity,
-                    Guid = entity.Uuid.EntityUuid,
+                    Guid = getEntityGuid(entity),
                     Distance = distance,
                     Name = VCHelpers.Loca:GetDisplayName(entity),
-                    TemplateId = entity.ServerItem.Template.Id,
+                    TemplateId = getServerItemTemplateId(entity),
                 })
             end
         end
