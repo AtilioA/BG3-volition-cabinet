@@ -231,6 +231,35 @@ function VCHelpers.Inventory:RefillInventoryWithItem(templateUUID, quantity, inv
 end
 
 ---@param item any
+---@return EntityHandle|nil
+function VCHelpers.Inventory:GetStackRoot(item)
+    local entity = VCHelpers.Object:GetItem(item)
+    if entity == nil or (entity.IsAlive ~= nil and not entity:IsAlive()) then return nil end
+    if entity.InventoryStackMember and entity.InventoryStackMember.Stack then
+        local stackRoot = entity.InventoryStackMember.Stack
+        if stackRoot.IsAlive == nil or stackRoot:IsAlive() then return stackRoot end
+    end
+    return entity
+end
+
+---@param item any
+---@return EntityHandle[]
+function VCHelpers.Inventory:GetStackElements(item)
+    local root = self:GetStackRoot(item)
+    if root == nil then return {} end
+    if root.InventoryStack and root.InventoryStack.Elements and #root.InventoryStack.Elements > 0 then
+        local elements = {}
+        for _, stackEntity in pairs(root.InventoryStack.Elements) do
+            if stackEntity ~= nil and (stackEntity.IsAlive == nil or stackEntity:IsAlive()) then
+                table.insert(elements, stackEntity)
+            end
+        end
+        return elements
+    end
+    return { root }
+end
+
+---@param item any
 ---@return boolean
 function VCHelpers.Inventory:IsMainStackEntity(item)
     local entity = VCHelpers.Object:GetItem(item)
@@ -387,10 +416,29 @@ function VCHelpers.Inventory:GenerateTreasureTable(treasureTable, target, level,
     end
 end
 
+---@param item any
+---@return boolean
 function VCHelpers.Inventory:IsItemInPartyInventory(item)
-    local itemEntity = Ext.Entity.Get(item)
-    -- For some reason InPartyInventory is not being set as one would expect 🤔
-    return itemEntity.InventoryMember ~= nil or itemEntity.ServerItem.InPartyInventory == true
+    local itemEntity = VCHelpers.Object:GetEntity(item)
+    if itemEntity == nil then return false end
+
+    local topOwner = nil
+    local current = itemEntity.InventoryMember
+        and itemEntity.InventoryMember.Inventory
+        and itemEntity.InventoryMember.Inventory.InventoryIsOwned
+        and itemEntity.InventoryMember.Inventory.InventoryIsOwned.Owner
+    while current do
+        topOwner = current
+        current = current.InventoryMember
+            and current.InventoryMember.Inventory
+            and current.InventoryMember.Inventory.InventoryIsOwned
+            and current.InventoryMember.Inventory.InventoryIsOwned.Owner
+    end
+
+    if topOwner == nil then return false end
+    if topOwner.PartyMember ~= nil then return true end
+    if Ext.IsServer() and topOwner.Uuid ~= nil then return Osi.IsPartyMember(topOwner.Uuid.EntityUuid, 1) == 1 end
+    return false
 end
 
 --- Check if item is (probably) quest related. Adapted from Fararagi (this was from the Auto Sell Loot mod though, not Mark Book as Read)

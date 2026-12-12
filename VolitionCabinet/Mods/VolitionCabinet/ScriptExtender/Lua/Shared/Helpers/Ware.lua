@@ -22,17 +22,13 @@ function VCHelpers.Ware:IsWare(object)
     return false
 end
 
---- Mark an item as a ware.
+--- Mark an item (and all members if stacked) as a ware.
 ---@param item string|userdata
 function VCHelpers.Ware:MarkAsWare(item)
     if not VCHelpers.Inventory:IsProbablyQuestItem(item) then
-        if type(item) == "string" then
-            -- VCPrint(2, "Marking " .. item .. " as ware")
-            local itemEntity = Ext.Entity.Get(item)
-            if itemEntity and itemEntity.ServerItem then itemEntity.ServerItem.DontAddToHotbar = true end
-        elseif type(item) == "userdata" then
-            -- VCPrint(2, "Marking item entity as ware")
-            if item.ServerItem then item.ServerItem.DontAddToHotbar = true end
+        local elements = VCHelpers.Inventory:GetStackElements(item)
+        for _, stackEntity in ipairs(elements) do
+            if stackEntity.ServerItem then stackEntity.ServerItem.DontAddToHotbar = true end
         end
     end
 end
