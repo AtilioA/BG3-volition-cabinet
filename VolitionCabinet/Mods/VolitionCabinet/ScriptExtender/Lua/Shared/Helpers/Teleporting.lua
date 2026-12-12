@@ -13,7 +13,7 @@ function VCHelpers.Teleporting:IsCharacterInDialogue(character)
         if entity and entity.ServerCharacter then result = entity.ServerCharacter.Flags.InDialog end
         return result
     end, function(err)
-        VCWarn(1, "Error checking if character is in dialogue: " .. tostring(err))
+        VCWarn(1, "Error checking if character is in dialogue: %s", err)
         return false
     end)
 
@@ -51,10 +51,7 @@ function VCHelpers.Teleporting:CanCharacterTeleport(character, settings)
 
     if checkRestricted then
         local success, restricted = xpcall(isRestricted, function(err)
-            VCWarn(
-                1,
-                "Error checking teleport restrictions for character " .. tostring(character) .. ": " .. tostring(err)
-            )
+            VCWarn(1, "Error checking teleport restrictions for character %s: %s", character, err)
             return false
         end)
 
@@ -82,7 +79,7 @@ function VCHelpers.Teleporting:TeleportToPosition(character, x, y, z, vfx, setti
 
     local canTeleport, reason = self:CanCharacterTeleport(character, settings)
     if not canTeleport then
-        VCDebug(1, "Skipping teleport for character " .. tostring(character) .. ": " .. (reason or "Unknown reason"))
+        VCDebug(1, "Skipping teleport for character %s: %s", character, reason or "Unknown reason")
         return
     end
 
@@ -119,10 +116,7 @@ function VCHelpers.Teleporting:TeleportCharactersToCharacter(targetCharacter, ch
     -- Check if target character can be teleported to
     local canTeleport, reason = self:CanCharacterTeleport(targetCharacter, settings)
     if not canTeleport then
-        VCDebug(
-            1,
-            "Skipping teleport to character " .. tostring(targetCharacter) .. ": " .. (reason or "Unknown reason")
-        )
+        VCDebug(1, "Skipping teleport to character %s: %s", targetCharacter, reason or "Unknown reason")
         return
     end
 

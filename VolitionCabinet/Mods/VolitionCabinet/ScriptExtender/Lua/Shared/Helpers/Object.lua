@@ -420,7 +420,9 @@ function VCHelpers.Object:DumpObjectEntity(object, fileName)
         .. Ext.Utils.MonotonicTime()
         .. ".json"
     Ext.IO.SaveFile(fullFileName, Ext.DumpExport(objectEntity:GetAllComponents()))
-    VCDebug(0, "Dumped object entity (" .. VCHelpers.Loca:GetDisplayName(object) .. ") to " .. fullFileName)
+    if VCPrinter:IsEnabled(0) then
+        VCDebug(0, "Dumped object entity (%s) to %s", VCHelpers.Loca:GetDisplayName(object), fullFileName)
+    end
 end
 
 ---@param object Guid

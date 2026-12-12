@@ -79,7 +79,7 @@ function VCHelpers.Template:GetTemplatesByType(isVanilla)
             local template = Ext.Template.GetTemplate(templateId)
             local skipReason = "vanilla"
             if isVanilla then skipReason = "not vanilla" end
-            VCWarn(1, "Skipping template: " .. templateId .. " (probably " .. skipReason .. ")")
+            VCWarn(1, "Skipping template: %s (probably %s)", templateId, skipReason)
         end
     end
     return filteredTemplates

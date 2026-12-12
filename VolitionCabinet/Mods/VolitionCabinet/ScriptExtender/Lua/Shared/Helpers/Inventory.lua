@@ -222,7 +222,7 @@ function VCHelpers.Inventory:RefillInventoryWithItem(templateUUID, quantity, inv
     -- Add the difference to the inventory, if any
     if itemsToAdd > 0 then
         local itemName = VCHelpers.Loca:GetTranslatedStringFromTemplateUUID(templateUUID) or templateUUID
-        VCDebug(2, "Adding " .. itemsToAdd .. " copies of item '" .. itemName .. "' to inventory " .. inventoryUUID)
+        VCDebug(2, "Adding %s copies of item '%s' to inventory %s", itemsToAdd, itemName, inventoryUUID)
         Osi.TemplateAddTo(templateUUID, inventoryUUID, itemsToAdd, 0)
         return true
     end
