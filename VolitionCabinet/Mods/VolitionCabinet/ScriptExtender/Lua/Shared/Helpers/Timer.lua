@@ -25,9 +25,9 @@ function VCHelpers.Timer:LaunchRealtimeObjectTimerOneShot(object, time, timer, c
 
             Events.Osiris.ObjectTimerFinished:Subscribe(function(e)
                 if e.Timer == timer and e.ObjectGuid == objectGuid then
-                    callback(objectGuid, VCHelpers.Object:GetObject(objectEntity), objectEntity)
                     self.RegisteredObjectTimers[timer][objectGuid] = nil
                     e:Unsubscribe()
+                    callback(objectGuid, VCHelpers.Object:GetObject(objectEntity), objectEntity)
                 end
             end)
         end
@@ -66,8 +66,8 @@ function VCHelpers.Timer:OnTicks(ticks, fn)
     eventID = Ext.Events.Tick:Subscribe(function()
         ticksPassed = ticksPassed + 1
         if ticksPassed >= ticks then
-            fn()
             Ext.Events.Tick:Unsubscribe(eventID)
+            fn()
         end
     end)
 end
@@ -83,8 +83,8 @@ function VCHelpers.Timer:OnTime(time, fn)
     local eventID
     eventID = Ext.Events.Tick:Subscribe(function()
         if Ext.Utils.MonotonicTime() - startTime >= time then
-            fn()
             Ext.Events.Tick:Unsubscribe(eventID)
+            fn()
         end
     end)
 end
@@ -105,16 +105,16 @@ function VCHelpers.Timer:OnTicksAndTime(ticks, time, fn, ticksOrTime)
         eventID = Ext.Events.Tick:Subscribe(function()
             ticksPassed = ticksPassed + 1
             if (Ext.Utils.MonotonicTime() - startTime >= time) or (ticksPassed >= ticks) then
-                fn()
                 Ext.Events.Tick:Unsubscribe(eventID)
+                fn()
             end
         end)
     else
         eventID = Ext.Events.Tick:Subscribe(function()
             ticksPassed = ticksPassed + 1
             if (Ext.Utils.MonotonicTime() - startTime >= time) and (ticksPassed >= ticks) then
-                fn()
                 Ext.Events.Tick:Unsubscribe(eventID)
+                fn()
             end
         end)
     end
@@ -132,8 +132,8 @@ function VCHelpers.Timer:Debounce(timeInMs, func)
         if timer then Ext.Timer.Cancel(timer) end
 
         timer = Ext.Timer.WaitFor(timeInMs, function()
-            func(table.unpack(args))
             timer = nil
+            func(table.unpack(args))
         end)
     end
 end
