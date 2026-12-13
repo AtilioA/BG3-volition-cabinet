@@ -31,54 +31,56 @@ function VCHelpers.Template:DeleteAllMatchingTemplates(templateUUID)
     end
 end
 
+local VANILLA_PATTERNS = {}
+do
+    local folderNames = { "Public", "Mods", "Shared", "SharedDev" }
+    local modNames = {
+        "GustavX",
+        "Gustav",
+        "GustavDev",
+        "Shared",
+        "SharedDev",
+        "Honour",
+        "HonourX",
+        "MainUI",
+        "ModBrowser",
+    }
+    for i = 1, #folderNames do
+        local folder = folderNames[i]
+        for j = 1, #modNames do
+            VANILLA_PATTERNS[#VANILLA_PATTERNS + 1] = folder .. "/" .. modNames[j]
+        end
+    end
+end
+
+local sfind = string.find
+
 --- Get all vanilla or modded templates based on the filename.
 ---@param isVanilla boolean If true, get vanilla templates; otherwise, get modded templates.
 ---@return table A list of template IDs.
 function VCHelpers.Template:GetTemplatesByType(isVanilla)
-    local function generateVanillaPatterns()
-        local folderNames = { "Public", "Mods", "Shared", "SharedDev" }
-        local modNames = {
-            "GustavX",
-            "Gustav",
-            "GustavDev",
-            "Shared",
-            "SharedDev",
-            "Honour",
-            "HonourX",
-            "MainUI",
-            "ModBrowser",
-        }
-        local vanillaPatterns = {}
+    local templates = Ext.Template.GetAllRootTemplates()
+    local filteredTemplates = {}
+    local outCount = 0
+    local patternCount = #VANILLA_PATTERNS
+    local skipReason = isVanilla and "not vanilla" or "vanilla"
 
-        for _, folder in ipairs(folderNames) do
-            for _, mod in ipairs(modNames) do
-                table.insert(vanillaPatterns, folder .. "/" .. mod)
+    for templateId, templateData in pairs(templates) do
+        local filename = templateData.FileName
+        local isVanillaFile = false
+        if filename then
+            for i = 1, patternCount do
+                if sfind(filename, VANILLA_PATTERNS[i], 1, true) ~= nil then
+                    isVanillaFile = true
+                    break
+                end
             end
         end
 
-        return vanillaPatterns
-    end
-
-    local function isVanillaFilename(filename)
-        local vanillaPatterns = generateVanillaPatterns()
-
-        for _, pattern in ipairs(vanillaPatterns) do
-            if string.find(filename, pattern) then return true end
-        end
-        return false
-    end
-
-    local templates = Ext.Template.GetAllRootTemplates()
-    local filteredTemplates = {}
-
-    for templateId, templateData in pairs(templates) do
-        local isVanillaFile = isVanillaFilename(templateData.FileName)
-        if (isVanilla and isVanillaFile) or (not isVanilla and not isVanillaFile) then
-            table.insert(filteredTemplates, templateId)
+        if isVanilla == isVanillaFile then
+            outCount = outCount + 1
+            filteredTemplates[outCount] = templateId
         else
-            local template = Ext.Template.GetTemplate(templateId)
-            local skipReason = "vanilla"
-            if isVanilla then skipReason = "not vanilla" end
             VCWarn(1, "Skipping template: %s (probably %s)", templateId, skipReason)
         end
     end

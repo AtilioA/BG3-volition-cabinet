@@ -87,12 +87,15 @@ end
 ---@protected
 ---@param e VCEventParams
 function VCEvent:Throw(e)
-    self:ResetPropagation()
-    local unsubIDs = {}
-    for _, callback in ipairs(self.Callbacks) do
+    self.Stop = false
+    local callbacks = self.Callbacks
+    local unsubIDs = nil
+    for i = 1, #callbacks do
+        local callback = callbacks[i]
         callback.Callback(e)
         if e.ShouldUnsubscribe then
-            table.insert(unsubIDs, callback.HandlerID)
+            if not unsubIDs then unsubIDs = {} end
+            unsubIDs[#unsubIDs + 1] = callback.HandlerID
             e.ShouldUnsubscribe = false
         end
         if e.ShouldStopPropagation then
@@ -100,8 +103,10 @@ function VCEvent:Throw(e)
             break
         end
     end
-    for _, handlerID in pairs(unsubIDs) do
-        self:Unsubscribe(handlerID)
+    if unsubIDs then
+        for i = 1, #unsubIDs do
+            self:Unsubscribe(unsubIDs[i])
+        end
     end
 end
 
@@ -109,13 +114,16 @@ end
 ---@param e VCEventParams
 ---@return any|nil
 function VCEvent:ThrowReturn(e)
-    self:ResetPropagation()
-    local unsubIDs = {}
+    self.Stop = false
+    local callbacks = self.Callbacks
+    local unsubIDs = nil
     local value
-    for _, callback in ipairs(self.Callbacks) do
+    for i = 1, #callbacks do
+        local callback = callbacks[i]
         value = callback.Callback(e) or value
         if e.ShouldUnsubscribe then
-            table.insert(unsubIDs, callback.HandlerID)
+            if not unsubIDs then unsubIDs = {} end
+            unsubIDs[#unsubIDs + 1] = callback.HandlerID
             e.ShouldUnsubscribe = false
         end
         if e.ShouldStopPropagation then
@@ -123,8 +131,10 @@ function VCEvent:ThrowReturn(e)
             break
         end
     end
-    for _, handlerID in pairs(unsubIDs) do
-        self:Unsubscribe(handlerID)
+    if unsubIDs then
+        for i = 1, #unsubIDs do
+            self:Unsubscribe(unsubIDs[i])
+        end
     end
     return value
 end

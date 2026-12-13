@@ -232,6 +232,19 @@ local function isNonnegativeInteger(value)
 end
 
 --- Resolves one item stat or template name into a candidate and appends it.
+---@param state TreasureResolutionState
+---@param templateId string?
+---@return ItemTemplate?
+local function getCachedRootTemplate(state, templateId)
+    if not templateId or templateId == "" then return nil end
+    local cached = state.rootTemplates[templateId]
+    if cached == nil then
+        cached = Ext.Template.GetRootTemplate(templateId) or false
+        state.rootTemplates[templateId] = cached
+    end
+    return cached or nil
+end
+
 ---@param helper HelperTreasureTable
 ---@param itemName string
 ---@param minAmount integer
@@ -254,9 +267,7 @@ local function appendItemCandidate(helper, itemName, minAmount, maxAmount, candi
             templateId = templateEntry
         end
     end
-    ---@type ItemTemplate?
-    local template = nil
-    if templateId and templateId ~= "" then template = state.rootTemplates[templateId] end
+    local template = getCachedRootTemplate(state, templateId)
     if not template then
         VCWarn(1, "Treasure template not found: %s", itemName)
         return false
@@ -430,7 +441,7 @@ function VCHelpers.TreasureTable:ResolveTreasureTableCandidates(treasureTableNam
         active = {},
         path = {},
         reportedCycles = {},
-        rootTemplates = Ext.Template.GetAllRootTemplates(),
+        rootTemplates = {},
         cache = {},
     }
 
